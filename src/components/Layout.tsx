@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Activity, AlertCircle, BookMarked, CircleUser, Globe, HardDrive, CalendarDays, CheckCircle2, Database, FlaskConical, FolderKanban, LayoutDashboard, ListTodo, LogOut, Megaphone, Menu, Plus, RefreshCw, UserCog, Users, X } from 'lucide-react'
+import { Trophy, Activity, AlertCircle, BookMarked, CircleUser, Globe, HardDrive, CalendarDays, CheckCircle2, Database, FlaskConical, FolderKanban, LayoutDashboard, ListTodo, LogOut, Megaphone, Menu, Plus, RefreshCw, UserCog, Users, X } from 'lucide-react'
 import logo from '../assets/gsal-logo.png'
 import { LAB, PORTAL_NAME } from '../lib/config'
 import { useStore } from '../lib/store'
@@ -40,6 +40,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     { to: '/team', label: 'Team', icon: Users },
     { to: '/datasets', label: 'Datasets', icon: Database },
     { to: '/publications', label: 'Publications', icon: BookMarked },
+    { to: '/achievements', label: 'Achievements', icon: Trophy },
     ...(session?.canSetup ? [{ to: '/manage', label: 'Manage members', icon: UserCog }] : []),
   ]
 

@@ -302,4 +302,16 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   )
 }
 
+/** Where a piece of work stands: Completed / In progress (with %) */
+export function WorkStatus({ u }: { u: { status?: 'in-progress' | 'completed'; percent?: number; statusLabel?: string } }) {
+  if (!u.status) return null
+  const done = u.status === 'completed'
+  const label = u.statusLabel && !/^(completed|done|in progress)$/i.test(u.statusLabel) ? u.statusLabel : done ? 'Completed' : u.percent ? `In progress · ${u.percent}%` : 'In progress'
+  return (
+    <span className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold', done ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800')}>
+      {done ? '✓' : '●'} {label}
+    </span>
+  )
+}
+
 export { cx }

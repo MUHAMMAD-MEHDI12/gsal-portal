@@ -11,6 +11,7 @@ export const blankUpdate = (): ProgressUpdate => ({
   nextSteps: '',
   blockers: '',
   tags: [],
+  status: 'in-progress',
   createdAt: new Date().toISOString(),
 })
 
@@ -72,8 +73,28 @@ export default function UpdateForm({ memberId, initial, onClose }: { memberId: s
             </Select>
           </Field>
         </div>
-        <Field label="Details">
-          <Textarea required rows={4} value={u.body} onChange={(e) => set('body', e.target.value)} placeholder="What you did, results, links to maps or files…" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Status of this work">
+            <Select value={u.status ?? 'in-progress'} onChange={(e) => setU((x) => ({ ...x, status: e.target.value as ProgressUpdate['status'], statusLabel: undefined }))}>
+              <option value="in-progress">In progress</option>
+              <option value="completed">Completed</option>
+            </Select>
+          </Field>
+          {u.status !== 'completed' && (
+            <Field label="How far along? (optional)">
+              <Select value={u.percent ?? ''} onChange={(e) => set('percent', e.target.value ? Number(e.target.value) : undefined)}>
+                <option value="">Not set</option>
+                {[10, 25, 50, 75, 90].map((n) => (
+                  <option key={n} value={n}>
+                    {n}%
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+        </div>
+        <Field label="Details (optional)">
+          <Textarea rows={4} value={u.body} onChange={(e) => set('body', e.target.value)} placeholder="What you did, results, links to maps or files…" />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Next steps (optional)">

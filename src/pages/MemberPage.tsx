@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, AtSign, CheckCircle2, Circle, Clock, Flag, Github, Linkedin, Mail, NotebookPen, Plus, TriangleAlert } from 'lucide-react'
 import { completion, fmtDate, shortName, today, uid, useStore } from '../lib/store'
 import type { Milestone, MilestoneStatus, ProgressUpdate, ResearchProfile } from '../lib/types'
-import { Avatar, Badge, Button, Card, Empty, Field, Input, Modal, OwnerActions, ProgressRing, Select, Textarea, cx, useConfirm } from '../components/ui'
+import { Avatar, Badge, Button, Card, Empty, Field, Input, Modal, OwnerActions, ProgressRing, Select, Textarea, WorkStatus, cx, useConfirm } from '../components/ui'
 import UpdateForm, { blankUpdate } from '../components/UpdateForm'
 import { TaskRow, sortTasks } from './Tasks'
 import { AnnouncementCard, sortAnnouncements } from './Announcements'
@@ -27,6 +27,8 @@ export default function MemberPage() {
   const openTasks = tasks.filter((t) => t.status !== 'done')
   const myDatasets = datasets.datasets.filter((d) => d.ownerId === id)
   const myProjects = incharge.projects.filter((x) => x.team.includes(id))
+  const myAch = incharge.achievements.filter((a) => a.members.includes(id))
+  const myViz = incharge.visualizations.filter((v) => v.members.includes(id))
 
   const header = (
     <Card className="overflow-hidden">
@@ -170,6 +172,34 @@ export default function MemberPage() {
         {tab === 'profile' && <Profile memberId={id} editable={editable} />}
       </div>
 
+      {(myAch.length > 0 || myViz.length > 0) && (
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
+          {myAch.length > 0 && (
+            <Card className="p-5">
+              <div className="mb-3 font-semibold text-slate-900">🏆 Achievements</div>
+              <ul className="space-y-2">
+                {myAch.map((a) => (
+                  <li key={a.id} className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
+                    {a.title}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          {myViz.length > 0 && (
+            <Card className="p-5">
+              <div className="mb-3 font-semibold text-slate-900">🗺️ Visualizations</div>
+              <div className="flex flex-wrap gap-2">
+                {myViz.map((v) => (
+                  <Link key={v.id} to="/achievements" className="rounded-lg bg-brand-50 px-3 py-1.5 text-sm text-brand-800 ring-1 ring-brand-200 hover:ring-brand-400">
+                    {v.title}
+                  </Link>
+                ))}
+              </div>
+            </Card>
+          )}
+        </div>
+      )}
       {(myProjects.length > 0 || myDatasets.length > 0) && (
         <div className="mt-6 grid gap-6 md:grid-cols-2">
           {myProjects.length > 0 && (
@@ -222,7 +252,10 @@ function Updates({ memberId, editable }: { memberId: string; editable: boolean }
   const { progress, saveProgress, incharge } = useStore()
   const confirm = useConfirm()
   const [edit, setEdit] = useState<ProgressUpdate | null>(null)
-  const updates = [...(progress[memberId]?.updates ?? [])].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+  const [show, setShow] = useState<'all' | 'in-progress' | 'completed'>('all')
+  const all = progress[memberId]?.updates ?? []
+  const counts = { all: all.length, 'in-progress': all.filter((u) => u.status === 'in-progress').length, completed: all.filter((u) => u.status === 'completed').length }
+  const updates = all.filter((u) => show === 'all' || u.status === show).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
 
   const remove = async (u: ProgressUpdate) => {
     if (!(await confirm(`Delete the update "${u.title}"?`))) return
@@ -231,13 +264,20 @@ function Updates({ memberId, editable }: { memberId: string; editable: boolean }
 
   return (
     <div>
-      {editable && (
-        <div className="mb-5 flex justify-end">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-xl bg-white p-1 ring-1 ring-slate-200">
+          {(['all', 'in-progress', 'completed'] as const).map((k) => (
+            <button key={k} onClick={() => setShow(k)} className={cx('rounded-lg px-3 py-1.5 text-sm font-medium', show === k ? 'bg-brand-600 text-white' : 'text-slate-600')}>
+              {k === 'all' ? 'All' : k === 'in-progress' ? 'In progress' : 'Completed'} ({counts[k]})
+            </button>
+          ))}
+        </div>
+        {editable && (
           <Button icon={<Plus className="size-4" />} onClick={() => setEdit(blankUpdate())}>
             Add update
           </Button>
-        </div>
-      )}
+        )}
+      </div>
       {updates.length === 0 ? (
         <Empty icon={<NotebookPen className="size-6" />} title="No work updates yet" text="Add a short update whenever you work on something: what you did, what's next and anything blocking you." />
       ) : (
@@ -250,6 +290,7 @@ function Updates({ memberId, editable }: { memberId: string; editable: boolean }
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <WorkStatus u={u} />
                       <span className="font-medium text-brand-600">{fmtDate(u.date)}</span>
                       {project && <Badge tone="violet">{project.title}</Badge>}
                       {task && <Badge tone="amber">Task: {task.title}</Badge>}

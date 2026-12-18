@@ -303,6 +303,7 @@ export function fmtBytes(n: number) {
 
 /** Name people are called by: "Hafiz Muhammad Bilal Tipu" → "Bilal", "Syeda Sadia Bano Bukhari" → "Sadia" */
 export function shortName(name: string) {
+  if (/^dr\.?\s/i.test(name)) return 'Dr. ' + (name.split(' ')[1] ?? '')
   const parts = name.split(' ').filter((w) => !/^(dr\.?|syeda|syed|hafiz|muhammad)$/i.test(w))
   return parts[0] ?? name.split(' ')[0]
 }

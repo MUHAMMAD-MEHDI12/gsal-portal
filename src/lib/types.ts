@@ -46,6 +46,12 @@ export interface ProgressUpdate {
   blockers?: string
   hours?: number
   tags: string[]
+  /** Where this piece of work stands */
+  status?: 'in-progress' | 'completed'
+  /** e.g. 90 for "90% done" */
+  percent?: number
+  /** Original wording, e.g. "Presentation Delivered" */
+  statusLabel?: string
   createdAt: string
 }
 
@@ -116,6 +122,7 @@ export interface LabProject {
   endDate?: string
   team: string[]
   link?: string
+  priority?: 'normal' | 'highest'
   /** Google Drive folder for this project */
   driveUrl?: string
   createdBy?: string
@@ -156,8 +163,26 @@ export interface InchargeFile {
   projects: LabProject[]
   events: LabEvent[]
   publications: Publication[]
+  achievements: Achievement[]
+  visualizations: Visualization[]
   settings?: LabSettings
   notes?: string
+}
+
+export interface Achievement {
+  id: string
+  title: string
+  members: string[]
+  date?: string
+  createdBy?: string
+}
+
+export interface Visualization {
+  id: string
+  title: string
+  members: string[]
+  link?: string
+  createdBy?: string
 }
 
 export interface LabSettings {

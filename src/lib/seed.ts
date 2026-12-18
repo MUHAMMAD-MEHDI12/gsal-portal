@@ -20,7 +20,7 @@ export const MEMBERS: MembersFile = {
   ],
 }
 
-export const EMPTY_INCHARGE: InchargeFile = { announcements: [], tasks: [], projects: [], events: [], publications: [], notes: '' }
+export const EMPTY_INCHARGE: InchargeFile = { announcements: [], tasks: [], projects: [], events: [], publications: [], achievements: [], visualizations: [], notes: '' }
 export const EMPTY_DATASETS: DatasetsFile = { datasets: [] }
 export const emptyProgress = (memberId: string): ProgressFile => ({ memberId, profile: {}, milestones: [], updates: [] })
 
@@ -41,6 +41,8 @@ export function normalizeIncharge(f: Partial<InchargeFile>): InchargeFile {
     projects: (f.projects ?? []).map((p) => ({ ...p, scope: p.scope ?? 'University', status: (p.status as string) === 'planning' ? 'proposed' : p.status ?? 'active', team: p.team ?? [] })),
     events: f.events ?? [],
     publications: f.publications ?? [],
+    achievements: f.achievements ?? [],
+    visualizations: f.visualizations ?? [],
     settings: f.settings ?? {},
     notes: f.notes ?? '',
   }
@@ -115,6 +117,14 @@ export function demoSeed(): Record<string, unknown> {
       { id: 'e1', title: 'Weekly lab meeting', type: 'Meeting', date: d(-3), time: '10:00', location: 'GSAL, Institute of Geography', important: true, attendees: [] },
       { id: 'e2', title: 'Abstract deadline: national GIS conference (sample)', type: 'Deadline', date: d(-12), important: true, attendees: [] },
       { id: 'e3', title: 'GEE training workshop', type: 'Workshop', date: d(-18), time: '14:00', location: 'Computer Lab', attendees: ['hamna-habib', 'shahzaib-ali'] },
+    ],
+    achievements: [
+      { id: 'ac1', title: '2nd Degree Diploma at an International Competition in Turkmenistan', members: ['nimra-sarwar', 'iqra-komal'] },
+      { id: 'ac2', title: '3rd Degree Diploma at an International Competition in Turkmenistan', members: ['hafiz-muhammad-bilal-tipu', 'muhammad-mehdi'] },
+    ],
+    visualizations: [
+      { id: 'v1', title: 'Daily Temperature Anomaly over South Asia, June 2026', members: ['adeel-ahmad'] },
+      { id: 'v2', title: 'Bivariate Maps', members: ['somia-asim'] },
     ],
     publications: [
       { id: 'pb1', citation: 'GSAL team. Urban heat island trends in Lahore (working title).', status: 'drafting', authors: ['syeda-sadia-bano-bukhari'] },

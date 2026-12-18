@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Activity, AlertTriangle, AtSign, CalendarDays, FolderKanban, HardDrive, ListTodo, Megaphone, Plus } from 'lucide-react'
 import { LAB, PROJECT_SCOPES } from '../lib/config'
 import { daysSince, daysUntil, fmtDate, lastUpdate, today, useStore } from '../lib/store'
-import { Avatar, Badge, Card, Empty } from '../components/ui'
+import { Avatar, Badge, Card, Empty, WorkStatus } from '../components/ui'
 import UpdateForm, { blankUpdate } from '../components/UpdateForm'
 import { TaskRow, sortTasks } from './Tasks'
 import { EventCard } from './CalendarPage'
@@ -273,7 +273,7 @@ export function Overview() {
                     <Link to={`/team/${m.id}`} className="font-semibold text-slate-900 hover:text-brand-600">
                       {m.name}
                     </Link>{' '}
-                    <span className="text-slate-500">· {fmtDate(u.date)}</span> {project && <Badge tone="violet">{project.title}</Badge>}
+                    <span className="text-slate-500">· {fmtDate(u.date)}</span> <WorkStatus u={u} /> {project && <Badge tone="violet">{project.title}</Badge>}
                   </div>
                   <div className="mt-0.5 font-medium text-slate-800">{u.title}</div>
                   <p className="mt-0.5 line-clamp-2 text-slate-600">{u.body}</p>

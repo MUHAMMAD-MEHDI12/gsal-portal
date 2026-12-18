@@ -16,6 +16,7 @@ import CalendarPage from './pages/CalendarPage'
 import Projects from './pages/Projects'
 import Publications from './pages/Publications'
 import Manage from './pages/Manage'
+import Achievements from './pages/Achievements'
 import Datasets from './pages/Datasets'
 import { ConfirmProvider } from './components/ui'
 
@@ -45,6 +46,7 @@ function App() {
         <Route path="/members/:id" element={<MemberPage />} />
         <Route path="/datasets" element={<Datasets />} />
         <Route path="/publications" element={<Publications />} />
+        <Route path="/achievements" element={<Achievements />} />
         <Route path="/manage" element={<Manage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

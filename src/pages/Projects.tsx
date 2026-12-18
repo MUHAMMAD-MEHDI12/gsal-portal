@@ -32,7 +32,7 @@ export default function Projects() {
 
   const list = incharge.projects
     .filter((p) => scope === 'All' || p.scope === scope)
-    .sort((a, b) => ['active', 'proposed', 'on-hold', 'completed'].indexOf(a.status) - ['active', 'proposed', 'on-hold', 'completed'].indexOf(b.status))
+    .sort((a, b) => ['active', 'proposed', 'on-hold', 'completed'].indexOf(a.status) - ['active', 'proposed', 'on-hold', 'completed'].indexOf(b.status) || Number(b.priority === 'highest') - Number(a.priority === 'highest'))
 
   const save = (p: LabProject) => ed.run(() => saveIncharge((f) => ({ ...f, projects: f.projects.some((x) => x.id === p.id) ? f.projects.map((x) => (x.id === p.id ? p : x)) : [...f.projects, p] }), `Project: ${p.title}`))
   const remove = async (p: LabProject) => {
@@ -75,13 +75,16 @@ export default function Projects() {
                     <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">
                       {scopeIcon[p.scope]} {p.scope}
                     </span>
-                    <Badge tone={statusTone[p.status]}>{statusLabel[p.status]}</Badge>
+                    <span className="flex items-center gap-1.5">
+                      {p.priority === 'highest' && <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-white">🔥 Highest priority</span>}
+                      <Badge tone={statusTone[p.status]}>{statusLabel[p.status]}</Badge>
+                    </span>
                   </div>
                   <h3 className="mt-2 text-lg font-bold text-slate-900">{p.title}</h3>
                   {p.description && <p className="mt-1 line-clamp-2 text-slate-600">{p.description}</p>}
                   {(p.funder || p.partners) && <p className="mt-2 text-sm text-slate-500">{[p.funder && `Funded by ${p.funder}`, p.partners && `With ${p.partners}`].filter(Boolean).join(' · ')}</p>}
                   <div className="mt-auto flex items-center justify-between pt-4">
-                    <People ids={p.team} />
+                    {p.team.length ? <People ids={p.team} /> : <span className="text-sm text-slate-500">{p.pi ? `Led by ${p.pi}` : 'Whole lab'}</span>}
                     <span className="text-sm text-slate-500">
                       {ups.length} update{ups.length === 1 ? '' : 's'}
                       {tasks ? ` · ${tasks} open task${tasks === 1 ? '' : 's'}` : ''}
@@ -200,6 +203,13 @@ export default function Projects() {
                   ))}
                 </Select>
               </Field>
+              <Field label="Priority">
+                <Select value={ed.item.priority ?? 'normal'} onChange={(e) => ed.setItem({ ...ed.item!, priority: e.target.value as LabProject['priority'] })}>
+                  <option value="normal">Normal</option>
+                  <option value="highest">🔥 Highest priority</option>
+                </Select>
+              </Field>
+              <div className="hidden sm:block" />
               <Field label="Funding agency (optional)">
                 <Input value={ed.item.funder ?? ''} onChange={(e) => ed.setItem({ ...ed.item!, funder: e.target.value })} placeholder="HEC, PSF, World Bank…" />
               </Field>
