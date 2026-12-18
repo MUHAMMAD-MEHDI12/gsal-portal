@@ -23,7 +23,7 @@ interface Store {
   backend: Backend | null
   toasts: Toast[]
   signIn(token: string, remember: boolean): Promise<void>
-  signInDemo(): Promise<void>
+  signInDemo(asMember?: boolean): Promise<void>
   signOut(): void
   refresh(): Promise<void>
   canEdit(memberId: string): boolean
@@ -97,9 +97,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [start],
   )
 
-  const signInDemo = useCallback(async () => {
-    await start(new DemoBackend(demoSeed()), 'adeelpu', undefined, true, 'demo')
-  }, [start])
+  const signInDemo = useCallback(
+    async (asMember?: boolean) => {
+      // demo: as Sir (admin), or as a member (Bilal) to see tags, tasks and "For you"
+      await start(new DemoBackend(demoSeed()), asMember ? 'bilal-demo' : 'adeelpu', undefined, !asMember, 'demo')
+    },
+    [start],
+  )
 
   const signOut = useCallback(() => {
     try {
@@ -261,4 +265,10 @@ export function fmtBytes(n: number) {
   if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`
   if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`
   return `${(n / 1024 ** 3).toFixed(2)} GB`
+}
+
+/** Name people are called by: "Hafiz Muhammad Bilal Tipu" → "Bilal", "Syeda Sadia Bano Bukhari" → "Sadia" */
+export function shortName(name: string) {
+  const parts = name.split(' ').filter((w) => !/^(dr\.?|syeda|syed|hafiz|muhammad)$/i.test(w))
+  return parts[0] ?? name.split(' ')[0]
 }

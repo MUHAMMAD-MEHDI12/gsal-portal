@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GROUPS } from '../lib/config'
-import { useStore } from '../lib/store'
+import { shortName, useStore } from '../lib/store'
 import { Avatar, cx } from './ui'
 
 export function MemberPicker({ value, onChange }: { value: string[]; onChange(v: string[]): void }) {
@@ -30,7 +30,7 @@ export function MemberPicker({ value, onChange }: { value: string[]; onChange(v:
                     className={cx('flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-sm ring-1 transition', on ? 'bg-brand-600 text-white ring-brand-600' : 'bg-white text-slate-700 ring-slate-200 hover:ring-brand-300')}
                   >
                     <Avatar member={m} size={24} />
-                    {m.name.split(' ').slice(0, 2).join(' ')}
+                    {m.name}
                   </button>
                 )
               })}
@@ -65,7 +65,7 @@ export function People({ ids, size = 28, max = 6 }: { ids: string[]; size?: numb
 
 export function Names({ ids }: { ids: string[] }) {
   const { members } = useStore()
-  return <>{ids.map((id) => members.find((m) => m.id === id)?.name.split(' ').slice(0, 2).join(' ')).filter(Boolean).join(', ') || 'Whole lab'}</>
+  return <>{ids.map((id) => members.find((m) => m.id === id)).filter(Boolean).map((m) => shortName(m!.name)).join(', ') || 'Whole lab'}</>
 }
 
 /** Small reusable modal-state helper for add/edit forms */

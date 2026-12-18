@@ -41,6 +41,7 @@ export function normalizeIncharge(f: Partial<InchargeFile>): InchargeFile {
     projects: (f.projects ?? []).map((p) => ({ ...p, scope: p.scope ?? 'University', status: (p.status as string) === 'planning' ? 'proposed' : p.status ?? 'active', team: p.team ?? [] })),
     events: f.events ?? [],
     publications: f.publications ?? [],
+    settings: f.settings ?? {},
     notes: f.notes ?? '',
   }
 }
@@ -88,12 +89,15 @@ function demoProgress(id: string, i: number): ProgressFile {
 }
 
 export function demoSeed(): Record<string, unknown> {
-  const seed: Record<string, unknown> = { 'members.json': MEMBERS }
+  const demoMembers = { ...MEMBERS, members: MEMBERS.members.map((m) => (m.id === 'hafiz-muhammad-bilal-tipu' ? { ...m, githubUsername: 'bilal-demo' } : m)) }
+  const seed: Record<string, unknown> = { 'members.json': demoMembers }
   MEMBERS.members.filter((m) => !m.isIncharge).forEach((m, i) => (seed[`progress/${m.id}.json`] = demoProgress(m.id, i)))
   seed['incharge.json'] = {
     announcements: [
       { id: 'a1', title: 'Weekly lab meeting every Monday at 10:00 AM', body: 'Everyone presents a 5-minute update. Post your progress on the dashboard by Sunday night.', date: d(1), important: true, pinned: true },
       { id: 'a2', title: 'Upload your cleaned datasets', body: 'Keep final datasets in the Datasets section with source and license filled in.', date: d(6) },
+      { id: 'a3', title: 'Chapter 2 is late', body: 'Please send the literature review chapter by Friday. This is the second reminder.', date: d(0), kind: 'warning', to: ['hafiz-muhammad-bilal-tipu'], important: true },
+      { id: 'a4', title: 'Great job on the GRIPS release', body: 'Well done, the platform looks professional.', date: d(2), kind: 'appreciation', to: ['hafiz-muhammad-bilal-tipu', 'muhammad-mehdi'] },
     ],
     tasks: [
       { id: 't1', title: 'Submit draft methodology chapter', details: 'Max 10 pages, include study area map.', assignees: ['syeda-sadia-bano-bukhari', 'iqra-komal'], due: d(-4), priority: 'urgent', status: 'in-progress', createdAt: d(5) },
@@ -115,6 +119,7 @@ export function demoSeed(): Record<string, unknown> {
     publications: [
       { id: 'pb1', citation: 'GSAL team. Urban heat island trends in Lahore (working title).', status: 'drafting', authors: ['syeda-sadia-bano-bukhari'] },
     ],
+    settings: { driveFolderUrl: 'https://drive.google.com/drive/folders/sample-folder-id' },
     notes: '',
   } satisfies InchargeFile
   seed['datasets/index.json'] = {

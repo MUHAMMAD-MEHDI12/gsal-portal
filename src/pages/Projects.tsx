@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Building2, CalendarRange, ExternalLink, FolderKanban, Globe2, Handshake, Landmark, Plus, School } from 'lucide-react'
+import { Building2, CalendarRange, ExternalLink, FolderKanban, Globe2, Handshake, HardDrive, Landmark, Plus, School } from 'lucide-react'
 import { PROJECT_SCOPES } from '../lib/config'
 import { fmtDate, uid, useCanManage, useStore } from '../lib/store'
 import type { LabProject, ProjectScope, ProjectStatus } from '../lib/types'
@@ -121,11 +121,18 @@ export default function Projects() {
           <div className="mt-4 flex items-center gap-3">
             <span className="text-sm text-slate-500">Team:</span> <People ids={open.team} max={12} />
           </div>
-          {open.link && (
-            <a href={open.link} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 font-medium text-brand-600">
-              Project link <ExternalLink className="size-4" />
-            </a>
-          )}
+          <div className="mt-3 flex flex-wrap gap-3">
+            {open.driveUrl && (
+              <a href={open.driveUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 font-medium text-white hover:bg-emerald-700">
+                <HardDrive className="size-4" /> Project Drive folder
+              </a>
+            )}
+            {open.link && (
+              <a href={open.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-medium text-brand-600 ring-1 ring-brand-200 hover:bg-brand-50">
+                Project link <ExternalLink className="size-4" />
+              </a>
+            )}
+          </div>
           <h4 className="mt-6 mb-2 font-semibold text-slate-900">Latest work on this project</h4>
           {updatesFor(open.id).length === 0 ? (
             <p className="text-sm text-slate-500">No updates yet. Members choose this project when they add an update.</p>
@@ -205,6 +212,10 @@ export default function Projects() {
               <Field label="Link (optional)">
                 <Input type="url" value={ed.item.link ?? ''} onChange={(e) => ed.setItem({ ...ed.item!, link: e.target.value })} placeholder="https://" />
               </Field>
+              <Field label="Google Drive folder (optional)">
+                <Input type="url" value={ed.item.driveUrl ?? ''} onChange={(e) => ed.setItem({ ...ed.item!, driveUrl: e.target.value })} placeholder="https://drive.google.com/drive/folders/…" />
+              </Field>
+              <div className="hidden sm:block" />
               <Field label="Start date">
                 <Input type="date" value={ed.item.startDate ?? ''} onChange={(e) => ed.setItem({ ...ed.item!, startDate: e.target.value })} />
               </Field>

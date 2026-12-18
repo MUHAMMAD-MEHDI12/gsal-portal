@@ -52,10 +52,23 @@ export async function closeIssue(b: Backend, n?: number, open = false) {
   if (n) await b.updateIssue(n, { state: open ? 'open' : 'closed' })
 }
 
+const kindLabel = { info: 'Notice', reminder: '⏰ Reminder', warning: '⚠️ Warning', appreciation: '👏 Appreciation' } as const
+
 export async function notifyAnnouncement(b: Backend, a: Announcement, members: Member[], fromName: string) {
-  const logins = loginsFor(members.filter((m) => m.active && !m.isIncharge).map((m) => m.id), members)
-  const body = [`**${a.important ? '📢 IMPORTANT · ' : ''}Announcement from ${fromName}**`, '', a.body, '', `cc ${mentions(logins)}`, '', `[Open the ${PORTAL_NAME}](${portalLink()})`].join('\n')
-  return create(b, `${a.important ? '📢 ' : ''}${a.title}`, body, [], ['announcement'])
+  const tagged = a.to?.length ? a.to : null
+  const logins = loginsFor(tagged ?? members.filter((m) => m.active && !m.isIncharge).map((m) => m.id), members)
+  const kind = kindLabel[a.kind ?? 'info']
+  const body = [
+    `**${a.important ? 'IMPORTANT · ' : ''}${kind} from ${fromName}**`,
+    '',
+    a.body,
+    '',
+    `${tagged ? 'For' : 'cc'} ${mentions(logins)}`,
+    '',
+    `[Open the ${PORTAL_NAME}](${portalLink()})`,
+  ].join('\n')
+  const title = `${tagged && a.kind && a.kind !== 'info' ? kind + ': ' : a.important ? '📢 ' : ''}${a.title}`
+  return create(b, title, body, tagged ? logins : [], [tagged ? 'message' : 'announcement', ...(a.kind && a.kind !== 'info' ? [a.kind] : [])])
 }
 
 export async function notifyEvent(b: Backend, e: LabEvent, members: Member[], fromName: string) {

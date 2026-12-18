@@ -1,5 +1,7 @@
 import { Navigate } from 'react-router-dom'
-import { ExternalLink, Plus } from 'lucide-react'
+import { useState } from 'react'
+import { CheckCircle2, ExternalLink, HardDrive, Plus } from 'lucide-react'
+import { driveFolderId } from '../lib/drive'
 import { DATA_OWNER, DATA_REPO, GROUPS, ROLES } from '../lib/config'
 import { useStore } from '../lib/store'
 import type { Member, MemberGroup } from '../lib/types'
@@ -30,6 +32,7 @@ export default function Manage() {
         subtitle="Add or remove members, set their role and group, and link their GitHub username so they can sign in."
         action={<Button icon={<Plus className="size-4" />} onClick={() => ed.setItem({ id: '', name: '', role: 'Graduate Research Assistant', group: 'team', githubUsername: '', active: true })}>Add member</Button>}
       />
+      <DriveSetup />
       <Card className="mb-5 bg-brand-50 p-4 text-sm text-slate-700">
         <b>Two steps to give someone access:</b> (1) add them here with their GitHub username, and (2) add them as a collaborator on the private data repository{' '}
         <a href={`https://github.com/${DATA_OWNER}/${DATA_REPO}/settings/access`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-700 underline">
@@ -120,5 +123,63 @@ export default function Manage() {
         </Modal>
       )}
     </div>
+  )
+}
+
+/** Connect the lab's shared Google Drive folder in 3 steps, no Google Cloud setup */
+function DriveSetup() {
+  const { incharge, saveIncharge } = useStore()
+  const current = incharge.settings?.driveFolderUrl ?? ''
+  const [url, setUrl] = useState(current)
+  const [busy, setBusy] = useState(false)
+  const valid = !url || !!driveFolderId(url)
+  const save = async (v: string) => {
+    setBusy(true)
+    await saveIncharge((f) => ({ ...f, settings: { ...f.settings, driveFolderUrl: v || undefined } }), v ? 'Connect lab Google Drive folder' : 'Disconnect Google Drive').catch(() => {})
+    setBusy(false)
+  }
+  return (
+    <Card className="mb-6 p-5" >
+      <div id="drive" className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+          <HardDrive className="size-5 text-emerald-600" /> Lab Google Drive
+        </h2>
+        {current && (
+          <span className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700">
+            <CheckCircle2 className="size-4" /> Connected
+          </span>
+        )}
+      </div>
+      <ol className="mt-3 list-decimal space-y-1 pl-5 text-slate-600">
+        <li>
+          In{' '}
+          <a href="https://drive.google.com/drive/my-drive" target="_blank" rel="noreferrer" className="font-medium text-brand-600 hover:underline">
+            Google Drive
+          </a>
+          , make a folder for the lab, e.g. <b>GSAL Lab Data</b>.
+        </li>
+        <li>
+          Right-click the folder → <b>Share</b> → add the members' Gmail addresses (Editor), or choose <i>Anyone in the group with the link</i>.
+        </li>
+        <li>
+          Right-click → <b>Share → Copy link</b>, paste it below and click Save.
+        </li>
+      </ol>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Input className="min-w-64 flex-1" value={url} onChange={(e) => setUrl(e.target.value.trim())} placeholder="https://drive.google.com/drive/folders/…" />
+        <Button busy={busy} disabled={!valid || url === current} onClick={() => save(url)}>
+          Save
+        </Button>
+        {current && (
+          <Button variant="danger" onClick={() => (setUrl(''), save(''))}>
+            Disconnect
+          </Button>
+        )}
+      </div>
+      {!valid && <p className="mt-2 text-sm text-red-600">That doesn't look like a Google Drive folder link. It should contain /folders/.</p>}
+      <p className="mt-3 text-sm text-slate-500">
+        It then appears in everyone's menu, on the dashboard and on the Datasets page. Each project can also have its own Drive folder. Files stay in Google Drive, with Drive's own sharing.
+      </p>
+    </Card>
   )
 }

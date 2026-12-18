@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, CheckCircle2, Circle, Clock, Flag, Github, Linkedin, Mail, NotebookPen, Plus, TriangleAlert } from 'lucide-react'
-import { completion, fmtDate, today, uid, useStore } from '../lib/store'
+import { ArrowLeft, ArrowRight, AtSign, CheckCircle2, Circle, Clock, Flag, Github, Linkedin, Mail, NotebookPen, Plus, TriangleAlert } from 'lucide-react'
+import { completion, fmtDate, shortName, today, uid, useStore } from '../lib/store'
 import type { Milestone, MilestoneStatus, ProgressUpdate, ResearchProfile } from '../lib/types'
 import { Avatar, Badge, Button, Card, Empty, Field, Input, Modal, OwnerActions, ProgressRing, Select, Textarea, cx, useConfirm } from '../components/ui'
 import UpdateForm, { blankUpdate } from '../components/UpdateForm'
 import { TaskRow, sortTasks } from './Tasks'
 import { AnnouncementCard, sortAnnouncements } from './Announcements'
+import QuickMessage from '../components/QuickMessage'
 import { EventCard } from './CalendarPage'
 
 type Tab = 'updates' | 'tasks' | 'milestones' | 'profile'
@@ -16,6 +17,7 @@ export default function MemberPage() {
   const { members, progress, canEdit, incharge, datasets, session } = useStore()
   const m = members.find((x) => x.id === id)
   const [tab, setTab] = useState<Tab>('updates')
+  const [tagging, setTagging] = useState(false)
   if (!m) return <Empty icon={<Circle />} title="Member not found" action={<Link to="/team" className="text-brand-600">Back to team</Link>} />
 
   const p = progress[id]
@@ -59,6 +61,11 @@ export default function MemberPage() {
             )}
           </div>
         </div>
+        {!m.isIncharge && session?.isAdmin && (
+          <Button icon={<AtSign className="size-4" />} onClick={() => setTagging(true)}>
+            Tag {shortName(m.name)}
+          </Button>
+        )}
         {!m.isIncharge && (
           <div className="flex items-center justify-between gap-6 sm:justify-start">
             <Stat n={p?.updates.length ?? 0} l="updates" />
@@ -68,6 +75,7 @@ export default function MemberPage() {
           </div>
         )}
       </div>
+      {tagging && <QuickMessage to={[m.id]} onClose={() => setTagging(false)} />}
       {!m.isIncharge && p?.profile.researchTitle && (
         <div className="border-t border-slate-100 bg-slate-50/60 px-6 py-3">
           <span className="font-medium text-slate-500">Research: </span>
@@ -90,10 +98,10 @@ export default function MemberPage() {
           <section>
             <SectionHead title="Announcements" to="/announcements" />
             <div className="space-y-3">
-              {[...incharge.announcements].sort(sortAnnouncements).slice(0, 3).map((a) => (
+              {incharge.announcements.filter((a) => !a.to?.length).sort(sortAnnouncements).slice(0, 3).map((a) => (
                 <AnnouncementCard key={a.id} a={a} />
               ))}
-              {!incharge.announcements.length && <p className="text-slate-500">None yet.</p>}
+              {!incharge.announcements.some((a) => !a.to?.length) && <p className="text-slate-500">None yet.</p>}
             </div>
           </section>
           <section>

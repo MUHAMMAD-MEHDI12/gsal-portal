@@ -130,9 +130,15 @@ export default function Login() {
           <div className="my-6 flex items-center gap-3 text-xs text-slate-400">
             <div className="h-px flex-1 bg-slate-200" /> or <div className="h-px flex-1 bg-slate-200" />
           </div>
-          <Button variant="secondary" onClick={() => signInDemo()} busy={loading && !busy} icon={<PlayCircle className="size-4" />} className="w-full py-2.5">
-            Explore the demo (sample data)
-          </Button>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button variant="secondary" onClick={() => signInDemo()} busy={loading && !busy} icon={<PlayCircle className="size-4" />} className="py-2.5">
+              Demo as Sir (admin)
+            </Button>
+            <Button variant="secondary" onClick={() => signInDemo(true)} busy={loading && !busy} icon={<PlayCircle className="size-4" />} className="py-2.5">
+              Demo as a member
+            </Button>
+          </div>
+          <p className="mt-2 text-center text-xs text-slate-500">The demos use sample data and save nothing.</p>
           <p className="mt-6 flex items-start gap-2 text-xs text-slate-500">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" />
             Your token stays in this browser and is sent only to GitHub. Every change is saved as a commit under your name.

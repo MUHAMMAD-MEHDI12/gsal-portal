@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Activity, AlertTriangle, CalendarDays, FolderKanban, ListTodo, Megaphone, Plus } from 'lucide-react'
-import { PROJECT_SCOPES } from '../lib/config'
+import { Activity, AlertTriangle, AtSign, CalendarDays, FolderKanban, HardDrive, ListTodo, Megaphone, Plus } from 'lucide-react'
+import { LAB, PROJECT_SCOPES } from '../lib/config'
 import { daysSince, daysUntil, fmtDate, lastUpdate, today, useStore } from '../lib/store'
 import { Avatar, Badge, Card, Empty } from '../components/ui'
 import UpdateForm, { blankUpdate } from '../components/UpdateForm'
 import { TaskRow, sortTasks } from './Tasks'
 import { EventCard } from './CalendarPage'
 import { scopeIcon } from './Projects'
+import { NoticeCard, useSeen, visibleTo } from './Announcements'
+import HeroArt, { ContourBg } from '../components/HeroArt'
+import QuickMessage from '../components/QuickMessage'
 
 export function freshness(days: number) {
   if (days === Infinity) return <Badge>No updates yet</Badge>
@@ -37,25 +40,83 @@ function Box({ title, icon, to, children, className }: { title: string; icon: Re
 export default function Dashboard() {
   const { session, members, progress, incharge } = useStore()
   const [adding, setAdding] = useState(false)
+  const [tagging, setTagging] = useState(false)
+  const [seen, markSeen] = useSeen()
   const me = session?.member
   const admin = !!session?.isAdmin
   const students = members.filter((m) => !m.isIncharge && m.active)
   const open = incharge.tasks.filter((t) => t.status !== 'done')
   const overdue = open.filter((t) => t.due && daysUntil(t.due) < 0)
   const myTasks = me ? open.filter((t) => t.assignees.includes(me.id)).sort(sortTasks) : []
-  const important = incharge.announcements.filter((a) => a.important).sort((a, b) => b.date.localeCompare(a.date))
-  const latestNews = incharge.announcements.filter((a) => !a.important).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2)
+  const notices = incharge.announcements.filter((a) => visibleTo(a, session))
+  const forMe = me ? notices.filter((a) => a.to?.includes(me.id) && !seen.includes(a.id)).sort((a, b) => b.date.localeCompare(a.date)) : []
+  const important = notices.filter((a) => a.important && !a.to?.length).sort((a, b) => b.date.localeCompare(a.date))
+  const latestNews = notices.filter((a) => !a.important && !a.to?.length).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2)
+  const drive = incharge.settings?.driveFolderUrl
   const upcoming = incharge.events.filter((e) => (e.endDate || e.date) >= today()).sort((a, b) => Number(!!b.important) - Number(!!a.important) || a.date.localeCompare(b.date)).slice(0, 4)
   const updatedThisWeek = students.filter((m) => daysSince(lastUpdate(progress[m.id])?.date) <= 7).length
   const feed = students
     .flatMap((m) => (progress[m.id]?.updates ?? []).map((u) => ({ u, m })))
     .sort((a, b) => b.u.date.localeCompare(a.u.date) || b.u.createdAt.localeCompare(a.u.createdAt))
     .slice(0, 8)
-  const first = me?.name.replace(/^Dr\.\s*/, '').split(' ')[0]
 
   return (
     <div className="space-y-6">
-      {/* Important announcements always first */}
+      {/* Front banner */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-brand-900 text-white shadow-lg">
+        <ContourBg />
+        <div className="relative grid items-center gap-4 px-6 py-8 sm:px-10 lg:grid-cols-[1.3fr_1fr] lg:py-10">
+          <div>
+            <p className="text-sm font-semibold tracking-wide text-brand-200">
+              {LAB.name} ({LAB.short}) · {LAB.institute}
+            </p>
+            <h1 className="mt-2 text-3xl leading-tight font-extrabold sm:text-4xl">Research progress, tasks and deadlines of the lab, in one place</h1>
+            <p className="mt-3 text-slate-300">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {me && !me.isIncharge && (
+                <button onClick={() => setAdding(true)} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold text-navy-900 shadow hover:bg-brand-50">
+                  <Plus className="size-5" /> Add my update
+                </button>
+              )}
+              {admin && (
+                <>
+                  <button onClick={() => setTagging(true)} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold text-navy-900 shadow hover:bg-brand-50">
+                    <AtSign className="size-5" /> Tag members
+                  </button>
+                  <Link to="/announcements" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 font-semibold text-white ring-1 ring-white/25 hover:bg-white/20">
+                    <Megaphone className="size-5" /> Announce
+                  </Link>
+                  <Link to="/calendar" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 font-semibold text-white ring-1 ring-white/25 hover:bg-white/20">
+                    <CalendarDays className="size-5" /> Add event
+                  </Link>
+                </>
+              )}
+              {drive && (
+                <a href={drive} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 font-semibold text-white ring-1 ring-white/25 hover:bg-white/20">
+                  <HardDrive className="size-5" /> Lab Google Drive
+                </a>
+              )}
+            </div>
+          </div>
+          <HeroArt className="mx-auto hidden w-full max-w-md drop-shadow-2xl lg:block" />
+        </div>
+      </section>
+
+      {/* Messages where Sir tagged me */}
+      {forMe.length > 0 && (
+        <section>
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-slate-900">
+            <AtSign className="size-5 text-brand-600" /> For you
+          </h2>
+          <div className="space-y-3">
+            {forMe.map((a) => (
+              <NoticeCard key={a.id} a={a} onSeen={() => markSeen(a.id)} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Important announcements for everyone */}
       {important.map((a) => (
         <div key={a.id} className="flex gap-4 rounded-2xl bg-amber-50 p-5 ring-2 ring-amber-400">
           <AlertTriangle className="mt-0.5 size-7 shrink-0 text-amber-600" />
@@ -66,33 +127,6 @@ export default function Dashboard() {
           </div>
         </div>
       ))}
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">{first ? `Welcome, ${first}` : 'Welcome'}</h1>
-          <p className="text-slate-500">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {me && !me.isIncharge && (
-            <button onClick={() => setAdding(true)} className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 font-semibold text-white shadow hover:bg-brand-700">
-              <Plus className="size-5" /> Add my update
-            </button>
-          )}
-          {admin && (
-            <>
-              <Link to="/tasks" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">
-                <ListTodo className="size-5 text-brand-600" /> Assign task
-              </Link>
-              <Link to="/announcements" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">
-                <Megaphone className="size-5 text-brand-600" /> Announce
-              </Link>
-              <Link to="/calendar" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">
-                <CalendarDays className="size-5 text-brand-600" /> Add event
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
 
       {/* Key numbers */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -217,6 +251,7 @@ export default function Dashboard() {
       </Box>
 
       {adding && me && <UpdateForm memberId={me.id} initial={blankUpdate()} onClose={() => setAdding(false)} />}
+      {tagging && <QuickMessage onClose={() => setTagging(false)} />}
     </div>
   )
 }

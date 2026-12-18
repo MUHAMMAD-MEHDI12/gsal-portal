@@ -66,11 +66,17 @@ export interface ProgressFile {
 }
 
 // ---------- Shared lab workspace ----------
+export type NoticeKind = 'info' | 'reminder' | 'warning' | 'appreciation'
+
 export interface Announcement {
   id: string
   title: string
   body: string
   date: string
+  /** info (default), reminder, warning, appreciation */
+  kind?: NoticeKind
+  /** tagged members; empty or missing = everyone */
+  to?: string[]
   important?: boolean
   pinned?: boolean
   createdBy?: string
@@ -110,6 +116,8 @@ export interface LabProject {
   endDate?: string
   team: string[]
   link?: string
+  /** Google Drive folder for this project */
+  driveUrl?: string
   createdBy?: string
 }
 
@@ -148,7 +156,13 @@ export interface InchargeFile {
   projects: LabProject[]
   events: LabEvent[]
   publications: Publication[]
+  settings?: LabSettings
   notes?: string
+}
+
+export interface LabSettings {
+  /** Shared Google Drive folder of the lab */
+  driveFolderUrl?: string
 }
 
 // ---------- Datasets ----------

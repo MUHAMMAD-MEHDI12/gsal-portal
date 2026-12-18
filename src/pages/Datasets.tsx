@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Database, Download, ExternalLink, FileUp, Link2, Pencil, Plus, Search, Trash2, X, Calendar, MapPin, Scale, Globe2 } from 'lucide-react'
+import { Database, Download, ExternalLink, FileUp, HardDrive, Link2, Pencil, Plus, Search, Trash2, X, Calendar, MapPin, Scale, Globe2 } from 'lucide-react'
 import { DATASET_CATEGORIES, MAX_UPLOAD_MB, PATHS } from '../lib/config'
+import { driveEmbedUrl, driveFolderId, isDriveLink } from '../lib/drive'
+import { Link } from 'react-router-dom'
 import { fmtBytes, fmtDate, today, uid, useStore } from '../lib/store'
 import type { Dataset } from '../lib/types'
 import { Avatar, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, TagInput, Textarea, useConfirm } from '../components/ui'
@@ -41,6 +43,7 @@ export default function Datasets() {
         }
       />
 
+      <DrivePanel />
       <Card className="mb-6 grid gap-3 p-4 sm:grid-cols-[1fr_220px_220px]">
         <div className="relative">
           <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-slate-400" />
@@ -195,7 +198,7 @@ function DatasetDetail({ d, onClose, onEdit }: { d: Dataset; onClose(): void; on
         {d.links.map((l) => (
           <li key={l} className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 ring-1 ring-slate-200">
             <div className="flex min-w-0 items-center gap-2 text-sm text-slate-700">
-              <Link2 className="size-4 shrink-0 text-slate-400" />
+              {isDriveLink(l) ? <HardDrive className="size-4 shrink-0 text-emerald-600" /> : <Link2 className="size-4 shrink-0 text-slate-400" />}
               <span className="truncate">{l}</span>
             </div>
             <a href={l} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600">
@@ -346,7 +349,7 @@ function DatasetForm({ initial, onClose }: { initial: Dataset; onClose(): void }
             </ul>
           )}
         </div>
-        <Field label="External link (Google Drive, Zenodo, GEE asset, GitHub release…)" hint={d.links.length ? `Already attached: ${d.links.length} link(s)` : undefined}>
+        <Field label="Google Drive or other link (for big files: Drive, Zenodo, GEE asset…)" hint={d.links.length ? `Already attached: ${d.links.length} link(s)` : undefined}>
           <Input type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" />
         </Field>
         <div className="flex items-center justify-between gap-3 pt-2">
@@ -362,5 +365,51 @@ function DatasetForm({ initial, onClose }: { initial: Dataset; onClose(): void }
         </div>
       </form>
     </Modal>
+  )
+}
+
+/** Lab Google Drive: open it, or browse its files right here */
+function DrivePanel() {
+  const { incharge, session } = useStore()
+  const [show, setShow] = useState(false)
+  const url = incharge.settings?.driveFolderUrl
+  const id = driveFolderId(url)
+  if (!url)
+    return session?.isAdmin ? (
+      <Card className="mb-6 flex flex-wrap items-center gap-4 border-dashed bg-emerald-50/50 p-5">
+        <HardDrive className="size-8 text-emerald-600" />
+        <div className="flex-1">
+          <div className="font-semibold text-slate-900">Connect the lab's Google Drive</div>
+          <div className="text-sm text-slate-600">Keep big rasters and shared files in one Drive folder. It takes 3 steps.</div>
+        </div>
+        <Link to="/manage" className="rounded-xl bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700">
+          Connect Google Drive
+        </Link>
+      </Card>
+    ) : null
+  return (
+    <Card className="mb-6 p-5">
+      <div className="flex flex-wrap items-center gap-4">
+        <HardDrive className="size-8 text-emerald-600" />
+        <div className="flex-1">
+          <div className="font-semibold text-slate-900">Lab Google Drive</div>
+          <div className="text-sm text-slate-600">Large files live here. Add the Drive link of a file or folder to a dataset entry so others can find it.</div>
+        </div>
+        {id && (
+          <Button variant="secondary" onClick={() => setShow(!show)}>
+            {show ? 'Hide files' : 'Show files here'}
+          </Button>
+        )}
+        <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 font-semibold text-white hover:bg-emerald-700">
+          Open in Drive <ExternalLink className="size-4" />
+        </a>
+      </div>
+      {show && id && (
+        <div className="mt-4">
+          <iframe title="Lab Google Drive" src={driveEmbedUrl(id)} className="h-96 w-full rounded-xl border border-slate-200 bg-white" />
+          <p className="mt-2 text-xs text-slate-500">You see the files your Google account can open. If this stays empty, sign in to Google in this browser, or use Open in Drive.</p>
+        </div>
+      )}
+    </Card>
   )
 }

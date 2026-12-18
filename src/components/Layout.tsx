@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { AlertCircle, BookMarked, CalendarDays, CheckCircle2, Database, FlaskConical, FolderKanban, LayoutDashboard, ListTodo, LogOut, Megaphone, Menu, Plus, RefreshCw, UserCog, Users, X } from 'lucide-react'
+import { AlertCircle, BookMarked, Globe, HardDrive, CalendarDays, CheckCircle2, Database, FlaskConical, FolderKanban, LayoutDashboard, ListTodo, LogOut, Megaphone, Menu, Plus, RefreshCw, UserCog, Users, X } from 'lucide-react'
 import logo from '../assets/gsal-logo.png'
 import { LAB, PORTAL_NAME } from '../lib/config'
-import { useStore } from '../lib/store'
+import { shortName, useStore } from '../lib/store'
 import { Avatar, cx } from './ui'
 import UpdateForm, { blankUpdate } from './UpdateForm'
 
@@ -62,6 +62,27 @@ export default function Layout({ children }: { children: ReactNode }) {
     </nav>
   )
 
+  const drive = incharge.settings?.driveFolderUrl
+  const quickLinks = (
+    <div className="mx-3 mt-2 border-t border-slate-100 pt-3">
+      <div className="px-3 pb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">Quick links</div>
+      {drive ? (
+        <a href={drive} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+          <HardDrive className="size-5 text-emerald-600" /> Lab Google Drive
+        </a>
+      ) : (
+        session?.isAdmin && (
+          <Link to="/manage#drive" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium text-slate-500 hover:bg-slate-100">
+            <HardDrive className="size-5" /> Connect Google Drive
+          </Link>
+        )
+      )}
+      <a href={LAB.website} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+        <Globe className="size-5 text-brand-600" /> Lab website
+      </a>
+    </div>
+  )
+
   const labInfo = (
     <div className="m-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-500 ring-1 ring-slate-200">
       <div>
@@ -93,7 +114,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             </button>
             <Link to={me ? `/team/${me.id}` : '/team'} title="My page" className="hidden items-center gap-2 rounded-xl py-1 pr-2 pl-1 text-sm text-white hover:bg-white/10 sm:flex">
               {me ? <Avatar member={me} size={34} /> : <img src={session?.avatarUrl} className="size-8 rounded-full" alt="" />}
-              <span className="hidden max-w-36 truncate md:inline">{me?.name.replace(/^Dr\.\s*/, '').split(' ')[0] ?? session?.login}</span>
+              <span className="hidden max-w-36 truncate md:inline">{me ? shortName(me.name) : session?.login}</span>
             </Link>
             <button onClick={signOut} title="Sign out" className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white">
               <LogOut className="size-5" />
@@ -104,7 +125,10 @@ export default function Layout({ children }: { children: ReactNode }) {
 
       <div className="lg:pl-64">
         <aside className="fixed top-16 bottom-0 left-0 z-20 hidden w-64 flex-col justify-between overflow-y-auto border-r border-slate-200 bg-white lg:flex">
-          {navList}
+          <div>
+            {navList}
+            {quickLinks}
+          </div>
           <div>
             {session?.mode === 'demo' && (
               <div className="mx-3 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-amber-200">
@@ -127,6 +151,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                   </button>
                 </div>
                 {navList}
+                {quickLinks}
               </div>
               {labInfo}
             </div>
@@ -139,7 +164,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        <main key={loc.pathname} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+        <main key={loc.pathname} className="max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </div>
