@@ -6,7 +6,8 @@ import './index.css'
 import { StoreProvider, useStore } from './lib/store'
 import Layout from './components/Layout'
 import Login from './pages/Login'
-import Dashboard from './pages/Dashboard'
+import Dashboard, { Overview } from './pages/Dashboard'
+import Globe from './components/Globe'
 import Team from './pages/Team'
 import MemberPage from './pages/MemberPage'
 import Tasks from './pages/Tasks'
@@ -22,8 +23,11 @@ function App() {
   const { session, loading } = useStore()
   if (!session && loading)
     return (
-      <div className="flex min-h-screen items-center justify-center text-slate-500">
-        <Loader2 className="mr-2 size-5 animate-spin" /> Loading GSAL Progress Dashboard…
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-gradient-to-br from-navy-900 via-navy-800 to-brand-900 px-6">
+        <Globe className="w-full max-w-[320px]" />
+        <div className="flex items-center gap-2 text-lg font-medium text-white">
+          <Loader2 className="size-5 animate-spin text-brand-300" /> Loading…
+        </div>
       </div>
     )
   if (!session) return <Login />
@@ -31,6 +35,7 @@ function App() {
     <Layout>
       <Routes>
         <Route path="/" element={<Dashboard />} />
+        <Route path="/overview" element={<Overview />} />
         <Route path="/announcements" element={<Announcements />} />
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/calendar" element={<CalendarPage />} />

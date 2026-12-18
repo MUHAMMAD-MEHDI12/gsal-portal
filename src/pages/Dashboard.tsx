@@ -38,10 +38,8 @@ function Box({ title, icon, to, children, className }: { title: string; icon: Re
   )
 }
 
-export default function Dashboard() {
+function useDash() {
   const { session, members, progress, incharge, visibleTasks } = useStore()
-  const [adding, setAdding] = useState(false)
-  const [tagging, setTagging] = useState(false)
   const [seen, markSeen] = useSeen()
   const me = session?.member
   const admin = !!session?.isAdmin
@@ -61,17 +59,24 @@ export default function Dashboard() {
     .sort((a, b) => b.u.date.localeCompare(a.u.date) || b.u.createdAt.localeCompare(a.u.createdAt))
     .slice(0, 8)
 
+  return { session, members, progress, incharge, seen, markSeen, me, admin, students, open, overdue, myTasks, forMe, important, latestNews, drive, upcoming, updatedThisWeek, feed }
+}
+
+export default function Dashboard() {
+  const { me, admin, open, overdue, students, updatedThisWeek, incharge, drive, forMe, important } = useDash()
+  const [adding, setAdding] = useState(false)
+  const [tagging, setTagging] = useState(false)
   return (
-    <div className="space-y-6">
+    <div>
       {/* Front banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-brand-900 text-white shadow-lg">
+      <section className="relative flex min-h-[calc(100vh-8rem)] items-center overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-brand-900 text-white shadow-lg">
         <ContourBg />
-        <div className="relative grid items-center gap-4 px-6 py-8 sm:px-10 lg:grid-cols-[1.4fr_1fr] lg:py-10">
-          <div>
+        <div className="relative grid w-full min-w-0 grid-cols-1 items-center gap-6 px-5 py-8 sm:px-12 sm:py-10 lg:grid-cols-[1.25fr_1fr] lg:py-14">
+          <div className="min-w-0">
             <p className="text-sm font-semibold tracking-wide text-brand-200">
               {LAB.name} ({LAB.short}) · {LAB.institute}
             </p>
-            <h1 className="mt-2 text-3xl leading-tight font-extrabold sm:text-4xl">Research progress, tasks and deadlines of the lab, in one place</h1>
+            <h1 className="mt-3 text-[1.7rem] leading-tight font-extrabold sm:text-5xl">Research progress, tasks and deadlines of the lab, in one place</h1>
             <p className="mt-3 text-slate-300">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
             <div className="mt-6 flex flex-wrap gap-2">
               {me && !me.isIncharge && (
@@ -112,11 +117,42 @@ export default function Dashboard() {
                 </Link>
               ))}
             </div>
+            {/* Alerts as compact pills, so the first screen stays clean */}
+            {(forMe.length > 0 || important.length > 0) && (
+              <div className="mt-6 flex flex-wrap gap-2">
+                {forMe.length > 0 && (
+                  <Link to="/overview" className="inline-flex items-center gap-2 rounded-full bg-red-500 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-red-600">
+                    <AtSign className="size-4" /> {forMe.length} new message{forMe.length === 1 ? '' : 's'} for you from Sir
+                  </Link>
+                )}
+                {important.slice(0, 1).map((a) => (
+                  <Link key={a.id} to="/announcements" className="inline-flex max-w-full items-center gap-2 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-navy-900 shadow hover:bg-amber-300">
+                    <AlertTriangle className="size-4 shrink-0" /> <span className="truncate">Important: {a.title}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
-          <Globe className="mx-auto -my-6 hidden w-full max-w-[380px] lg:block" />
+          <Globe className="order-first mx-auto w-full max-w-[260px] sm:max-w-[340px] lg:order-none lg:max-w-[520px]" />
         </div>
       </section>
+      {adding && me && <UpdateForm memberId={me.id} initial={blankUpdate()} onClose={() => setAdding(false)} />}
+      {tagging && <QuickMessage onClose={() => setTagging(false)} />}
+    </div>
+  )
+}
 
+/** Everything below the banner lives on its own page */
+export function Overview() {
+  const { session, members, progress, incharge, markSeen, me, admin, students, open, myTasks, forMe, important, latestNews, upcoming, feed } = useDash()
+  void session
+  void members
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Overview</h1>
+        <p className="mt-1 text-slate-500">Messages, tasks, coming events, team progress and recent work.</p>
+      </div>
       {/* Messages where Sir tagged me */}
       {forMe.length > 0 && (
         <section>
@@ -248,8 +284,6 @@ export default function Dashboard() {
         )}
       </Box>
 
-      {adding && me && <UpdateForm memberId={me.id} initial={blankUpdate()} onClose={() => setAdding(false)} />}
-      {tagging && <QuickMessage onClose={() => setTagging(false)} />}
     </div>
   )
 }
