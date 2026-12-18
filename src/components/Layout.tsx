@@ -1,138 +1,155 @@
 import { useState, type ReactNode } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
-import { BookOpenCheck, Database, LayoutDashboard, LogOut, Menu, RefreshCw, UserRound, Users, X, CheckCircle2, AlertCircle, FlaskConical } from 'lucide-react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { AlertCircle, BookMarked, CalendarDays, CheckCircle2, Database, FlaskConical, FolderKanban, LayoutDashboard, ListTodo, LogOut, Megaphone, Menu, Plus, RefreshCw, UserCog, Users, X } from 'lucide-react'
 import logo from '../assets/gsal-logo.png'
-import { LAB } from '../lib/config'
+import { LAB, PORTAL_NAME } from '../lib/config'
 import { useStore } from '../lib/store'
 import { Avatar, cx } from './ui'
+import UpdateForm, { blankUpdate } from './UpdateForm'
 
-export function LabMark({ dark }: { dark?: boolean }) {
+export function Brand({ dark, compact }: { dark?: boolean; compact?: boolean }) {
   return (
-    <div className="flex items-center gap-3">
-      <img src={logo} alt="GSAL logo" className="size-11 shrink-0" />
-      <div className="leading-tight">
-        <div className={cx('text-[15px] font-bold', dark ? 'text-white' : 'text-slate-900')}>{LAB.name}</div>
-        <div className={cx('text-xs font-semibold tracking-[0.2em]', dark ? 'text-brand-300' : 'text-brand-600')}>({LAB.short})</div>
+    <Link to="/" className="flex min-w-0 items-center gap-3">
+      <img src={logo} alt="GSAL logo" className={cx('shrink-0', compact ? 'size-9 sm:size-11' : 'size-12')} />
+      <div className="min-w-0 leading-tight">
+        <div className={cx('font-extrabold tracking-tight', compact ? 'text-[15px] leading-tight sm:text-lg' : 'text-xl', dark ? 'text-white' : 'text-slate-900')}>{PORTAL_NAME}</div>
+        <div className={cx('hidden truncate text-xs font-medium sm:block', dark ? 'text-brand-200' : 'text-slate-500')}>
+          {LAB.name} ({LAB.short})
+        </div>
       </div>
-    </div>
+    </Link>
   )
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { session, signOut, refresh, loading, toasts, members } = useStore()
+  const { session, signOut, refresh, loading, toasts, incharge } = useStore()
   const [open, setOpen] = useState(false)
+  const [adding, setAdding] = useState(false)
   const loc = useLocation()
   const me = session?.member
-  const incharge = members.find((m) => m.isIncharge)
+  const canPost = !!me && !me.isIncharge
+  const openTasks = incharge.tasks.filter((t) => t.status !== 'done' && (!me || session?.isAdmin || t.assignees.includes(me.id))).length
 
   const nav = [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    ...(me && !me.isIncharge ? [{ to: `/members/${me.id}`, label: 'My Progress', icon: UserRound }] : []),
-    { to: '/members', label: 'Lab Members', icon: Users, end: true },
-    { to: '/incharge', label: "Incharge's Desk", icon: BookOpenCheck },
+    { to: '/announcements', label: 'Announcements', icon: Megaphone },
+    { to: '/tasks', label: 'Tasks', icon: ListTodo, count: openTasks },
+    { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+    { to: '/projects', label: 'Projects', icon: FolderKanban },
+    { to: '/team', label: 'Team', icon: Users },
     { to: '/datasets', label: 'Datasets', icon: Database },
+    { to: '/publications', label: 'Publications', icon: BookMarked },
+    ...(session?.isAdmin ? [{ to: '/manage', label: 'Manage members', icon: UserCog }] : []),
   ]
 
-  const sidebar = (
-    <div className="flex h-full flex-col bg-navy-900 text-slate-300">
-      <div className="px-5 pt-6 pb-5">
-        <LabMark dark />
-        <div className="mt-4 rounded-xl bg-white/5 p-3 text-xs ring-1 ring-white/10">
-          <div className="flex justify-between">
-            <span className="text-slate-400">Established</span>
-            <span className="font-medium text-white">{LAB.established}</span>
-          </div>
-          <div className="mt-1.5 flex justify-between">
-            <span className="text-slate-400">Lab Incharge</span>
-            <span className="font-medium text-white">{LAB.incharge}</span>
-          </div>
-        </div>
+  const navList = (
+    <nav className="space-y-1 p-3">
+      {nav.map(({ to, label, icon: Icon, end, count }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          onClick={() => setOpen(false)}
+          className={({ isActive }) =>
+            cx('flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition', isActive ? 'bg-brand-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900')
+          }
+        >
+          <Icon className="size-5" />
+          <span className="flex-1">{label}</span>
+          {!!count && <span className="rounded-full bg-red-500 px-2 text-xs font-semibold text-white">{count}</span>}
+        </NavLink>
+      ))}
+    </nav>
+  )
+
+  const labInfo = (
+    <div className="m-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-500 ring-1 ring-slate-200">
+      <div>
+        Lab Incharge: <b className="text-slate-700">{LAB.incharge}</b>
       </div>
-      <nav className="flex-1 space-y-1 px-3">
-        {nav.map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            onClick={() => setOpen(false)}
-            className={({ isActive }) =>
-              cx(
-                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
-                isActive ? 'bg-brand-600 text-white shadow' : 'hover:bg-white/5 hover:text-white',
-              )
-            }
-          >
-            <Icon className="size-[18px]" />
-            {label}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="border-t border-white/10 p-4">
-        {session?.mode === 'demo' && (
-          <div className="mb-3 flex items-center gap-2 rounded-lg bg-amber-400/10 px-3 py-2 text-xs text-amber-200 ring-1 ring-amber-400/20">
-            <FlaskConical className="size-4" /> Demo mode — changes aren't saved
-          </div>
-        )}
-        <div className="flex items-center gap-3">
-          {me ? <Avatar member={me} size={36} /> : <img src={session?.avatarUrl} className="size-9 rounded-full" alt="" />}
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-medium text-white">{me?.name ?? session?.login}</div>
-            <div className="truncate text-xs text-slate-400">{session?.isAdmin ? 'Admin' : me?.role ?? 'Not linked to a profile'}</div>
-          </div>
-          <button onClick={() => refresh()} title="Reload data" className="rounded-lg p-1.5 hover:bg-white/10 hover:text-white">
-            <RefreshCw className={cx('size-4', loading && 'animate-spin')} />
-          </button>
-          <button onClick={signOut} title="Sign out" className="rounded-lg p-1.5 hover:bg-white/10 hover:text-white">
-            <LogOut className="size-4" />
-          </button>
-        </div>
-      </div>
+      <div className="mt-0.5">Est. {LAB.established}</div>
     </div>
   )
 
   return (
-    <div className="min-h-screen lg:pl-72">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 lg:block">{sidebar}</aside>
-
-      {/* mobile */}
-      <header className="sticky top-0 z-20 flex items-center justify-between bg-navy-900 px-4 py-3 lg:hidden">
-        <LabMark dark />
-        <button onClick={() => setOpen(true)} className="rounded-lg p-2 text-white hover:bg-white/10" aria-label="Open menu">
-          <Menu className="size-6" />
-        </button>
-      </header>
-      {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-slate-900/50" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw]">
-            {sidebar}
-            <button onClick={() => setOpen(false)} className="absolute top-4 right-3 rounded-lg p-1 text-slate-300 hover:bg-white/10" aria-label="Close menu">
-              <X className="size-5" />
+    <div className="min-h-screen">
+      {/* Top bar: portal name + logo, on every page */}
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-navy-900">
+        <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
+          <button onClick={() => setOpen(true)} className="rounded-lg p-2 text-white hover:bg-white/10 lg:hidden" aria-label="Open menu">
+            <Menu className="size-6" />
+          </button>
+          <Brand dark compact />
+          <div className="ml-auto flex items-center gap-2">
+            {canPost && (
+              <button onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-navy-900 shadow hover:bg-brand-50">
+                <Plus className="size-4" />
+                <span className="hidden sm:inline">Add my update</span>
+                <span className="sm:hidden">Update</span>
+              </button>
+            )}
+            <button onClick={() => refresh()} title="Reload latest data" className="hidden rounded-lg p-2 text-slate-300 sm:block hover:bg-white/10 hover:text-white">
+              <RefreshCw className={cx('size-5', loading && 'animate-spin')} />
+            </button>
+            <Link to={me ? `/team/${me.id}` : '/team'} title="My page" className="hidden items-center gap-2 rounded-xl py-1 pr-2 pl-1 text-sm text-white hover:bg-white/10 sm:flex">
+              {me ? <Avatar member={me} size={34} /> : <img src={session?.avatarUrl} className="size-8 rounded-full" alt="" />}
+              <span className="hidden max-w-36 truncate md:inline">{me?.name.replace(/^Dr\.\s*/, '').split(' ')[0] ?? session?.login}</span>
+            </Link>
+            <button onClick={signOut} title="Sign out" className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white">
+              <LogOut className="size-5" />
             </button>
           </div>
         </div>
-      )}
+      </header>
 
-      {session && !me && session.mode === 'github' && (
-        <div className="border-b border-amber-200 bg-amber-50 px-6 py-2.5 text-sm text-amber-800">
-          Signed in as <b>{session.login}</b>, but this GitHub account isn't linked to a lab member profile yet. Ask {incharge?.name ?? 'the Lab Incharge'} to add your GitHub username in <i>Incharge's Desk → Lab Roster</i>.
-        </div>
-      )}
-
-      <main key={loc.pathname} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
-        {children}
-      </main>
-
-      <div className="fixed right-4 bottom-4 z-[60] space-y-2">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={cx(
-              'flex max-w-sm items-start gap-2 rounded-xl px-4 py-3 text-sm shadow-lg ring-1',
-              t.kind === 'ok' ? 'bg-white text-slate-800 ring-slate-200' : 'bg-red-50 text-red-800 ring-red-200',
+      <div className="lg:pl-64">
+        <aside className="fixed top-16 bottom-0 left-0 z-20 hidden w-64 flex-col justify-between overflow-y-auto border-r border-slate-200 bg-white lg:flex">
+          {navList}
+          <div>
+            {session?.mode === 'demo' && (
+              <div className="mx-3 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-amber-200">
+                <FlaskConical className="size-4" /> Demo: changes aren't saved
+              </div>
             )}
-          >
-            {t.kind === 'ok' ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" /> : <AlertCircle className="mt-0.5 size-4 shrink-0" />}
+            {labInfo}
+          </div>
+        </aside>
+
+        {open && (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <div className="absolute inset-0 bg-slate-900/50" onClick={() => setOpen(false)} />
+            <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col justify-between overflow-y-auto bg-white">
+              <div>
+                <div className="flex items-center justify-between border-b border-slate-100 p-4">
+                  <Brand compact />
+                  <button onClick={() => setOpen(false)} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100" aria-label="Close menu">
+                    <X className="size-5" />
+                  </button>
+                </div>
+                {navList}
+              </div>
+              {labInfo}
+            </div>
+          </div>
+        )}
+
+        {session && !me && session.mode === 'github' && (
+          <div className="border-b border-amber-200 bg-amber-50 px-6 py-3 text-amber-900">
+            You're signed in as <b>{session.login}</b>, but this GitHub account isn't linked to a lab member yet. Ask the admin to add your GitHub username in <i>Manage members</i>.
+          </div>
+        )}
+
+        <main key={loc.pathname} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+          {children}
+        </main>
+      </div>
+
+      {adding && me && <UpdateForm memberId={me.id} initial={blankUpdate()} onClose={() => setAdding(false)} />}
+
+      <div className="fixed right-4 bottom-4 z-[80] space-y-2">
+        {toasts.map((t) => (
+          <div key={t.id} className={cx('flex max-w-sm items-start gap-2 rounded-xl px-4 py-3 shadow-lg ring-1', t.kind === 'ok' ? 'bg-white text-slate-800 ring-slate-200' : 'bg-red-50 text-red-800 ring-red-200')}>
+            {t.kind === 'ok' ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-500" /> : <AlertCircle className="mt-0.5 size-5 shrink-0" />}
             {t.text}
           </div>
         ))}

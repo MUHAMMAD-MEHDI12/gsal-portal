@@ -1,4 +1,4 @@
-# GSAL Portal
+# GSAL Progress Dashboard
 
 **GeoScape Analytics Lab (GSAL)** · Est. 1st April 2026 · Lab Incharge: **Dr. Adeel Ahmad**
 Institute of Geography, University of the Punjab, Lahore

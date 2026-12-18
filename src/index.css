@@ -16,6 +16,15 @@
   --color-navy-800: #10284a;
 }
 
+/* Larger, easier-to-read text everywhere (all sizes scale from this) */
+html {
+  font-size: 17px;
+}
+@media (min-width: 1280px) {
+  html {
+    font-size: 17.5px;
+  }
+}
 html,
 body,
 #root {

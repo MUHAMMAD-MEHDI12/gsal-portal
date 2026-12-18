@@ -1,23 +1,18 @@
 // ---------- Members ----------
-export type MemberRole =
-  | 'Lab Incharge'
-  | 'Graduate Research Assistant'
-  | 'Graduate Research Associate'
-  | 'Undergraduate Research Intern'
-  | 'Summer Intern'
-  | 'Volunteer Researcher'
-  | string
+/** Same groups as the lab website's People page */
+export type MemberGroup = 'leadership' | 'team' | 'summer-intern' | 'volunteer'
 
 export interface Member {
   id: string
   name: string
-  role: MemberRole
+  role: string
+  group: MemberGroup
   title?: string
   photo?: string
   email?: string
   linkedin?: string
   github?: string
-  /** GitHub login used to sign in to the portal. Links an account to this profile. */
+  /** GitHub login used to sign in. Links an account to this profile. */
   githubUsername?: string
   isIncharge?: boolean
   active: boolean
@@ -28,7 +23,7 @@ export interface MembersFile {
   members: Member[]
 }
 
-// ---------- Progress (one file per member) ----------
+// ---------- Each member's own work (one file per member) ----------
 export type MilestoneStatus = 'not-started' | 'in-progress' | 'done'
 
 export interface Milestone {
@@ -43,6 +38,10 @@ export interface ProgressUpdate {
   date: string // YYYY-MM-DD
   title: string
   body: string
+  /** Lab project this work belongs to (optional) */
+  projectId?: string
+  /** Lab task this work belongs to (optional) */
+  taskId?: string
   nextSteps?: string
   blockers?: string
   hours?: number
@@ -66,35 +65,71 @@ export interface ProgressFile {
   updates: ProgressUpdate[]
 }
 
-// ---------- Incharge's workspace ----------
+// ---------- Shared lab workspace ----------
 export interface Announcement {
   id: string
   title: string
   body: string
   date: string
+  important?: boolean
   pinned?: boolean
+  createdBy?: string
+  issueNumber?: number
 }
 
 export type TaskStatus = 'open' | 'in-progress' | 'done'
+export type Priority = 'normal' | 'high' | 'urgent'
+
 export interface LabTask {
   id: string
   title: string
   details?: string
   assignees: string[] // member ids
   due?: string
-  priority: 'low' | 'normal' | 'high'
+  priority: Priority
   status: TaskStatus
+  projectId?: string
   createdAt: string
+  createdBy?: string
+  issueNumber?: number
 }
+
+export type ProjectScope = 'National' | 'International' | 'University' | 'Collaboration' | 'Internal'
+export type ProjectStatus = 'proposed' | 'active' | 'completed' | 'on-hold'
 
 export interface LabProject {
   id: string
   title: string
   description?: string
-  status: 'planning' | 'active' | 'completed' | 'on-hold'
+  scope: ProjectScope
+  status: ProjectStatus
+  funder?: string
+  partners?: string
+  pi?: string
+  startDate?: string
+  endDate?: string
   team: string[]
-  funding?: string
   link?: string
+  createdBy?: string
+}
+
+export type EventType = 'Meeting' | 'Conference' | 'Workshop' | 'Seminar' | 'Deadline' | 'Field work' | 'Other'
+
+export interface LabEvent {
+  id: string
+  title: string
+  type: EventType
+  date: string // YYYY-MM-DD
+  time?: string // HH:MM
+  endDate?: string
+  location?: string
+  link?: string
+  details?: string
+  important?: boolean
+  /** empty = whole lab */
+  attendees: string[]
+  createdBy?: string
+  issueNumber?: number
 }
 
 export interface Publication {
@@ -103,20 +138,22 @@ export interface Publication {
   year?: string
   status: 'idea' | 'drafting' | 'submitted' | 'under-review' | 'accepted' | 'published'
   link?: string
-  authors?: string[] // member ids
+  authors?: string[]
+  createdBy?: string
 }
 
 export interface InchargeFile {
   announcements: Announcement[]
   tasks: LabTask[]
   projects: LabProject[]
+  events: LabEvent[]
   publications: Publication[]
   notes?: string
 }
 
 // ---------- Datasets ----------
 export interface DatasetFileRef {
-  path: string // path in data repo
+  path: string
   name: string
   size: number
 }

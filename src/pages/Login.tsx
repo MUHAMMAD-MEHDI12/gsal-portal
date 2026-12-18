@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ExternalLink, Github, KeyRound, Lock, PlayCircle, ShieldCheck } from 'lucide-react'
 import logo from '../assets/gsal-logo.png'
-import { DATA_OWNER, DATA_REPO, IS_DEMO_BUILD, LAB } from '../lib/config'
+import { DATA_OWNER, DATA_REPO, IS_DEMO_BUILD, LAB, PORTAL_NAME } from '../lib/config'
 import { useStore } from '../lib/store'
 import { Button, Input } from '../components/ui'
 
@@ -26,7 +26,7 @@ export default function Login() {
     }
   }
 
-  const tokenUrl = `https://github.com/settings/personal-access-tokens/new?name=GSAL%20Portal&description=Access%20to%20GSAL%20lab%20portal&target_name=${DATA_OWNER}&expires_in=366&contents=write`
+  const tokenUrl = `https://github.com/settings/personal-access-tokens/new?name=GSAL%20Portal&description=Access%20to%20GSAL%20lab%20portal&target_name=${DATA_OWNER}&expires_in=none&contents=write&issues=write`
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
@@ -38,29 +38,24 @@ export default function Login() {
           <div className="flex items-center gap-4">
             <img src={logo} className="size-16" alt="" />
             <div>
-              <div className="text-xl font-bold">{LAB.name}</div>
-              <div className="text-sm font-semibold tracking-[0.25em] text-brand-300">({LAB.short})</div>
+              <div className="text-2xl font-extrabold">{PORTAL_NAME}</div>
+              <div className="text-sm font-medium text-brand-200">
+                {LAB.name} ({LAB.short})
+              </div>
             </div>
           </div>
           <div>
             <h1 className="text-4xl leading-tight font-bold">
-              Lab Progress &amp;
+              Everyone's work,
               <br />
-              Research Data Portal
+              tasks and deadlines
+              <br />
+              in one place.
             </h1>
-            <p className="mt-4 max-w-md text-slate-300">
-              One private place for every member's weekly progress, milestones, the Incharge's tasks and announcements, and the lab's datasets.
-            </p>
+            <p className="mt-4 max-w-md text-lg text-slate-300">Post your work updates, see the tasks Sir assigns, and keep track of projects, meetings and datasets.</p>
           </div>
-          <div className="flex gap-10 text-sm">
-            <div>
-              <div className="text-slate-400">Established</div>
-              <div className="font-semibold">{LAB.established}</div>
-            </div>
-            <div>
-              <div className="text-slate-400">Lab Incharge</div>
-              <div className="font-semibold">{LAB.incharge}</div>
-            </div>
+          <div className="text-sm text-slate-400">
+            Lab Incharge: <span className="font-semibold text-white">{LAB.incharge}</span> · Est. {LAB.established}
           </div>
         </div>
       </div>
@@ -69,9 +64,9 @@ export default function Login() {
         <div className="w-full max-w-md">
           <div className="mb-8 lg:hidden">
             <img src={logo} className="mb-3 size-14" alt="" />
-            <div className="text-xl font-bold">{LAB.name} ({LAB.short})</div>
-            <div className="text-sm text-slate-500">
-              Est. {LAB.established} · Lab Incharge: {LAB.incharge}
+            <div className="text-2xl font-extrabold">{PORTAL_NAME}</div>
+            <div className="text-slate-500">
+              {LAB.name} ({LAB.short})
             </div>
           </div>
           <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
@@ -90,7 +85,7 @@ export default function Login() {
                 <label className="mb-1 block text-sm font-medium text-slate-700">GitHub access token</label>
                 <div className="relative">
                   <KeyRound className="pointer-events-none absolute top-2.5 left-3 size-4 text-slate-400" />
-                  <Input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" className="pl-9" required />
+                  <Input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Paste your GitHub token (github_pat_… or ghp_…)" className="pl-9" required />
                 </div>
               </div>
               <label className="flex items-center gap-2 text-sm text-slate-600">
@@ -120,7 +115,14 @@ export default function Login() {
                 Resource owner: <b>{DATA_OWNER}</b>. Repository access: <i>Only select repositories</i> → <b>{DATA_REPO}</b>.
               </li>
               <li>
-                Permissions → Repository → <b>Contents: Read and write</b>. Generate and paste it here.
+                Expiration: <b>No expiration</b>. Permissions → Repository → <b>Contents: Read and write</b> and <b>Issues: Read and write</b> (for task notifications). Generate and paste it here.
+              </li>
+              <li>
+                If the Generate button does nothing, use a classic token instead:{' '}
+                <a href="https://github.com/settings/tokens/new?description=GSAL%20Portal&scopes=repo" target="_blank" rel="noreferrer" className="font-medium text-brand-600 hover:underline">
+                  classic token
+                </a>{' '}
+                with the <b>repo</b> box ticked.
               </li>
             </ol>
           )}

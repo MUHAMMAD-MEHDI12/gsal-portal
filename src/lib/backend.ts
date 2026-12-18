@@ -12,6 +12,16 @@ export interface Backend {
   uploadFile(path: string, file: File, message: string): Promise<void>
   downloadFile(path: string): Promise<Blob>
   deleteFile(path: string, message: string): Promise<void>
+  /** GitHub notifications: an issue assigned to / mentioning members. Returns the issue number. */
+  createIssue(i: IssueInput): Promise<number>
+  updateIssue(n: number, i: Partial<IssueInput> & { state?: 'open' | 'closed' }): Promise<void>
+}
+
+export interface IssueInput {
+  title: string
+  body: string
+  assignees: string[]
+  labels: string[]
 }
 
 export class ApiError extends Error {
@@ -145,6 +155,15 @@ export class GitHubBackend implements Backend {
     return res.blob()
   }
 
+  async createIssue(i: IssueInput) {
+    const res = await this.gh(`${this.base}/issues`, { method: 'POST', body: JSON.stringify(i) })
+    return (await res.json()).number as number
+  }
+
+  async updateIssue(n: number, i: Partial<IssueInput> & { state?: 'open' | 'closed' }) {
+    await this.gh(`${this.base}/issues/${n}`, { method: 'PATCH', body: JSON.stringify(i) })
+  }
+
   async deleteFile(path: string, message: string) {
     const res = await this.gh(`${this.base}/contents/${encodePath(path)}?ref=${DATA_BRANCH}`)
     const { sha } = await res.json()
@@ -208,4 +227,9 @@ export class DemoBackend implements Backend {
   async deleteFile(path: string) {
     this.files.delete(path)
   }
+  private issueNo = 100
+  async createIssue() {
+    return ++this.issueNo
+  }
+  async updateIssue() {}
 }

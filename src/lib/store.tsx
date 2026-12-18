@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DemoBackend, GitHubBackend, verifyGitHubToken, type Backend } from './backend'
 import { PATHS } from './config'
-import { EMPTY_DATASETS, EMPTY_INCHARGE, MEMBERS, demoSeed, emptyProgress } from './seed'
+import { EMPTY_DATASETS, EMPTY_INCHARGE, MEMBERS, demoSeed, emptyProgress, normalizeIncharge, normalizeMembers } from './seed'
 import type { DatasetsFile, InchargeFile, Member, MembersFile, ProgressFile, Session } from './types'
 
 const TOKEN_KEY = 'gsal.token'
@@ -59,7 +59,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const loadAll = useCallback(async (b: Backend) => {
-    const mf = await b.readJSON<MembersFile>(PATHS.members, MEMBERS)
+    const mf = normalizeMembers(await b.readJSON<MembersFile>(PATHS.members, MEMBERS))
     const students = mf.members.filter((m) => !m.isIncharge)
     const [inc, ds, ...prog] = await Promise.all([
       b.readJSON<InchargeFile>(PATHS.incharge, EMPTY_INCHARGE),
@@ -67,7 +67,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...students.map((m) => b.readJSON<ProgressFile>(PATHS.progress(m.id), emptyProgress(m.id))),
     ])
     setMembersFile(mf)
-    setIncharge(inc)
+    setIncharge(normalizeIncharge(inc))
     setDatasets(ds)
     setProgress(Object.fromEntries(students.map((m, i) => [m.id, prog[i]])))
     return mf
@@ -166,7 +166,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const saveIncharge: Store['saveIncharge'] = useCallback(
     async (mutate, msg) => {
       if (!backend) return
-      setIncharge(await guard(() => backend.updateJSON(PATHS.incharge, EMPTY_INCHARGE, mutate, commitMsg(msg)), 'Saved'))
+      setIncharge(normalizeIncharge(await guard(() => backend.updateJSON(PATHS.incharge, EMPTY_INCHARGE, (c) => mutate(normalizeIncharge(c)), commitMsg(msg)), 'Saved')))
     },
     [backend, guard, commitMsg],
   )
@@ -180,7 +180,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const saveMembers: Store['saveMembers'] = useCallback(
     async (mutate, msg) => {
       if (!backend) return
-      setMembersFile(await guard(() => backend.updateJSON(PATHS.members, MEMBERS, mutate, commitMsg(msg)), 'Saved'))
+      setMembersFile(normalizeMembers(await guard(() => backend.updateJSON(PATHS.members, MEMBERS, (c) => mutate(normalizeMembers(c)), commitMsg(msg)), 'Saved')))
     },
     [backend, guard, commitMsg],
   )
@@ -223,8 +223,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 }
 
 // ---------- helpers ----------
+/** Can the signed-in person edit/delete something created by `ownerId` (member id or GitHub login)? */
+export function useCanManage() {
+  const { session } = useStore()
+  return (owner?: string) => !!session && (session.isAdmin || (!!owner && (owner === session.member?.id || owner === session.login)))
+}
+
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
-export const today = () => new Date().toISOString().slice(0, 10)
+export const today = () => {
+  const x = new Date()
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+}
+/** days from today until date (negative = overdue) */
+export function daysUntil(date?: string) {
+  if (!date) return Infinity
+  return Math.round((new Date(date + 'T00:00:00').getTime() - new Date(today() + 'T00:00:00').getTime()) / 86400000)
+}
 
 export function completion(p?: ProgressFile) {
   if (!p || p.milestones.length === 0) return 0
@@ -236,7 +250,7 @@ export function lastUpdate(p?: ProgressFile) {
 }
 export function daysSince(date?: string) {
   if (!date) return Infinity
-  return Math.floor((Date.now() - new Date(date + 'T00:00:00').getTime()) / 86400000)
+  return -daysUntil(date)
 }
 export function fmtDate(date?: string) {
   if (!date) return '—'

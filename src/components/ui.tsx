@@ -1,5 +1,5 @@
-import { useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
-import { Loader2, X } from 'lucide-react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { AlertTriangle, Flame, Loader2, Pencil, Trash2, X } from 'lucide-react'
 import type { Member } from '../lib/types'
 
 const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ')
@@ -85,11 +85,11 @@ export function Avatar({ member, size = 40 }: { member?: Pick<Member, 'name' | '
     .map((s) => s[0])
     .join('')
   const style = { width: size, height: size, fontSize: size * 0.38 }
-  if (member?.photo && !broken)
-    return <img src={member.photo} alt={member.name} onError={() => setBroken(true)} style={style} className="shrink-0 rounded-full object-cover object-top ring-2 ring-white" />
+  // Initials sit underneath, so a slow or missing photo never leaves a blank circle
   return (
-    <div style={style} className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-teal-500 font-semibold text-white ring-2 ring-white">
+    <div style={style} className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-brand-500 to-teal-500 font-semibold text-white ring-2 ring-white">
       {initials}
+      {member?.photo && !broken && <img src={member.photo} alt={member.name} onError={() => setBroken(true)} loading="lazy" className="absolute inset-0 size-full object-cover object-top" />}
     </div>
   )
 }
@@ -226,6 +226,79 @@ export function Stat({ label, value, icon, sub }: { label: string; value: ReactN
         <div className="rounded-xl bg-brand-50 p-2.5 text-brand-600">{icon}</div>
       </div>
     </Card>
+  )
+}
+
+/** Clearly labelled Edit / Delete buttons for things the user owns */
+export function OwnerActions({ onEdit, onDelete, small }: { onEdit?(): void; onDelete?(): void; small?: boolean }) {
+  const b = cx('inline-flex items-center gap-1.5 rounded-lg font-medium ring-1 transition', small ? 'px-2 py-1 text-xs' : 'px-2.5 py-1.5 text-sm')
+  return (
+    <div className="flex shrink-0 gap-2">
+      {onEdit && (
+        <button type="button" onClick={onEdit} className={cx(b, 'text-slate-600 ring-slate-200 hover:bg-slate-50 hover:text-slate-900')}>
+          <Pencil className="size-3.5" /> Edit
+        </button>
+      )}
+      {onDelete && (
+        <button type="button" onClick={onDelete} className={cx(b, 'text-red-600 ring-red-200 hover:bg-red-50')}>
+          <Trash2 className="size-3.5" /> Delete
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function PriorityBadge({ p }: { p: 'normal' | 'high' | 'urgent' }) {
+  if (p === 'urgent')
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+        <Flame className="size-3.5" /> Most important
+      </span>
+    )
+  if (p === 'high') return <Badge tone="amber">High priority</Badge>
+  return null
+}
+
+// ---------- Confirm dialog (replaces the browser's confirm popup) ----------
+type ConfirmFn = (text: string, okLabel?: string) => Promise<boolean>
+const ConfirmCtx = createContext<ConfirmFn>(async () => false)
+export const useConfirm = () => useContext(ConfirmCtx)
+
+export function ConfirmProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<{ text: string; ok: string } | null>(null)
+  const resolver = useRef<(v: boolean) => void>(() => {})
+  const ask = useCallback<ConfirmFn>((text, ok = 'Delete') => {
+    setState({ text, ok })
+    return new Promise<boolean>((r) => (resolver.current = r))
+  }, [])
+  const done = (v: boolean) => {
+    resolver.current(v)
+    setState(null)
+  }
+  return (
+    <ConfirmCtx.Provider value={ask}>
+      {children}
+      {state && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm" onMouseDown={() => done(false)}>
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="flex items-start gap-3">
+              <div className="rounded-full bg-red-50 p-2 text-red-600">
+                <AlertTriangle className="size-5" />
+              </div>
+              <p className="pt-1 text-slate-800">{state.text}</p>
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => done(false)}>
+                Cancel
+              </Button>
+              <Button className="bg-red-600 hover:bg-red-700" onClick={() => done(true)} autoFocus>
+                {state.ok}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </ConfirmCtx.Provider>
   )
 }
 

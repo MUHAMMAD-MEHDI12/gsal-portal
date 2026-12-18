@@ -4,7 +4,7 @@ import { Database, Download, ExternalLink, FileUp, Link2, Pencil, Plus, Search, 
 import { DATASET_CATEGORIES, MAX_UPLOAD_MB, PATHS } from '../lib/config'
 import { fmtBytes, fmtDate, today, uid, useStore } from '../lib/store'
 import type { Dataset } from '../lib/types'
-import { Avatar, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, TagInput, Textarea } from '../components/ui'
+import { Avatar, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, TagInput, Textarea, useConfirm } from '../components/ui'
 
 export default function Datasets() {
   const { datasets, members, session } = useStore()
@@ -113,6 +113,7 @@ export default function Datasets() {
 
 function DatasetDetail({ d, onClose, onEdit }: { d: Dataset; onClose(): void; onEdit(): void }) {
   const { members, backend, canEdit, saveDatasets, notify } = useStore()
+  const confirm = useConfirm()
   const [dl, setDl] = useState('')
   const owner = members.find((m) => m.id === d.ownerId)
   const editable = canEdit(d.ownerId)
@@ -136,7 +137,7 @@ function DatasetDetail({ d, onClose, onEdit }: { d: Dataset; onClose(): void; on
   }
 
   const remove = async () => {
-    if (!backend || !confirm(`Delete dataset "${d.name}" and its uploaded files?`)) return
+    if (!backend || !(await confirm(`Delete dataset "${d.name}" and its uploaded files?`))) return
     try {
       for (const f of d.files) await backend.deleteFile(f.path, `Delete file ${f.name}`)
       await saveDatasets((x) => ({ datasets: x.datasets.filter((y) => y.id !== d.id) }), `Delete dataset: ${d.name}`)
