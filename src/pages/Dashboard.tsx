@@ -9,7 +9,8 @@ import { TaskRow, sortTasks } from './Tasks'
 import { EventCard } from './CalendarPage'
 import { scopeIcon } from './Projects'
 import { NoticeCard, useSeen, visibleTo } from './Announcements'
-import HeroArt, { ContourBg } from '../components/HeroArt'
+import { ContourBg } from '../components/HeroArt'
+import Globe from '../components/Globe'
 import QuickMessage from '../components/QuickMessage'
 
 export function freshness(days: number) {
@@ -65,7 +66,7 @@ export default function Dashboard() {
       {/* Front banner */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-brand-900 text-white shadow-lg">
         <ContourBg />
-        <div className="relative grid items-center gap-4 px-6 py-8 sm:px-10 lg:grid-cols-[1.3fr_1fr] lg:py-10">
+        <div className="relative grid items-center gap-4 px-6 py-8 sm:px-10 lg:grid-cols-[1.4fr_1fr] lg:py-10">
           <div>
             <p className="text-sm font-semibold tracking-wide text-brand-200">
               {LAB.name} ({LAB.short}) · {LAB.institute}
@@ -98,7 +99,7 @@ export default function Dashboard() {
               )}
             </div>
           </div>
-          <HeroArt className="mx-auto hidden w-full max-w-md drop-shadow-2xl lg:block" />
+          <Globe className="mx-auto -my-6 hidden w-full max-w-[380px] lg:block" />
         </div>
       </section>
 
