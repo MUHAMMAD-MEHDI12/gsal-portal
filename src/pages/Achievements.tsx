@@ -10,6 +10,23 @@ export default function Achievements() {
   const { incharge, saveIncharge, session, members } = useStore()
   const canManage = useCanManage()
   const [openId, setOpenId] = useState<string | null>(null)
+  // Keyboard: ↑/↓ move between people, Home/End jump, Enter/Space open, Esc closes
+  const onKeys = (e: React.KeyboardEvent<HTMLButtonElement>, key: string) => {
+    const all = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-viz-head]'))
+    const i = all.indexOf(e.currentTarget)
+    const go = (j: number) => {
+      e.preventDefault()
+      all[(j + all.length) % all.length]?.focus()
+    }
+    if (e.key === 'ArrowDown') go(i + 1)
+    else if (e.key === 'ArrowUp') go(i - 1)
+    else if (e.key === 'Home') go(0)
+    else if (e.key === 'End') go(all.length - 1)
+    else if (e.key === 'Escape' && openId === key) {
+      e.preventDefault()
+      setOpenId(null)
+    }
+  }
   // One group per person, in roster order (Sir first); a shared visualization appears under each maker
   const groups = members
     .map((m) => ({ m, items: incharge.visualizations.filter((v) => v.members.includes(m.id)) }))
@@ -65,7 +82,7 @@ export default function Achievements() {
               const open = openId === g.key
               return (
                 <Card key={g.key} className={cx('overflow-hidden transition', open && 'ring-brand-300')}>
-                  <button onClick={() => setOpenId(open ? null : g.key)} className="flex w-full items-center gap-4 p-4 text-left hover:bg-slate-50 sm:p-5" aria-expanded={open}>
+                  <button data-viz-head onKeyDown={(e) => onKeys(e, g.key)} onClick={() => setOpenId(open ? null : g.key)} className="flex w-full items-center gap-4 p-4 text-left hover:bg-slate-50 sm:p-5" aria-expanded={open}>
                     {g.member ? <Avatar member={g.member} size={48} /> : <Map className="size-8 text-slate-400" />}
                     <div className="min-w-0 flex-1">
                       <div className="text-lg font-semibold text-slate-900">{g.member ? `${g.member.name}'s visualizations` : 'Other visualizations'}</div>

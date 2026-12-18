@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import earthUrl from '../assets/earth.jpg'
+import earthSmUrl from '../assets/earth-sm.jpg'
 
 /**
  * Real rotating Earth (NASA Blue Marble imagery) with a marker on Lahore.
@@ -16,6 +17,8 @@ export default function Globe({ className }: { className?: string }) {
     let disposed = false
     let cleanup = () => {}
     ;(async () => {
+      // let the page paint first (the quick globe below shows meanwhile), then load 3D
+      await new Promise((r) => ('requestIdleCallback' in window ? (window as unknown as { requestIdleCallback(f: () => void, o: object): void }).requestIdleCallback(() => r(null), { timeout: 800 }) : setTimeout(r, 150)))
       const THREE = await import('three')
       const el = host.current
       if (!el || disposed) return
@@ -26,7 +29,9 @@ export default function Globe({ className }: { className?: string }) {
         return // no WebGL: leave the space empty
       }
       const size = () => Math.max(1, el.clientWidth)
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+      // phones / small screens: smaller texture, fewer polygons, lower pixel density -> smooth
+      const light = window.innerWidth < 768 || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, light ? 1.5 : 2))
       renderer.setSize(size(), size())
       renderer.outputColorSpace = THREE.SRGBColorSpace
       el.appendChild(renderer.domElement)
@@ -35,7 +40,7 @@ export default function Globe({ className }: { className?: string }) {
       const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100)
       camera.position.set(0, 0, 4.1)
 
-      const tex = await new THREE.TextureLoader().loadAsync(earthUrl)
+      const tex = await new THREE.TextureLoader().loadAsync(light ? earthSmUrl : earthUrl)
       if (disposed) return
       tex.colorSpace = THREE.SRGBColorSpace
       tex.anisotropy = renderer.capabilities.getMaxAnisotropy()
@@ -45,12 +50,12 @@ export default function Globe({ className }: { className?: string }) {
       tilt.rotation.x = THREE.MathUtils.degToRad(12)
       scene.add(tilt)
 
-      const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 96), new THREE.MeshPhongMaterial({ map: tex, shininess: 12, specular: new THREE.Color(0x223355) }))
+      const earth = new THREE.Mesh(new THREE.SphereGeometry(1, light ? 48 : 96, light ? 48 : 96), new THREE.MeshPhongMaterial({ map: tex, shininess: 12, specular: new THREE.Color(0x223355) }))
       tilt.add(earth)
 
       // Atmosphere glow
       const glow = new THREE.Mesh(
-        new THREE.SphereGeometry(1.06, 64, 64),
+        new THREE.SphereGeometry(1.06, light ? 32 : 64, light ? 32 : 64),
         new THREE.ShaderMaterial({
           transparent: true,
           side: THREE.BackSide,
@@ -142,7 +147,15 @@ export default function Globe({ className }: { className?: string }) {
 
   return (
     <div className={className}>
-      <div ref={host} className={'aspect-square w-full transition-opacity duration-700 ' + (ready ? 'opacity-100' : 'opacity-0')} aria-label="Rotating Earth with a marker on Lahore" role="img" />
+      <div className="relative aspect-square w-full" role="img" aria-label="Rotating Earth with a marker on Lahore">
+        {/* Instant, light globe (plain CSS with the same NASA image) until the 3D one is ready */}
+        <div
+          aria-hidden
+          className={'gsal-quick-globe absolute inset-[9%] rounded-full transition-opacity duration-700 ' + (ready ? 'opacity-0' : 'opacity-100')}
+          style={{ backgroundImage: `url(${earthSmUrl})` }}
+        />
+        <div ref={host} className={'absolute inset-0 transition-opacity duration-700 ' + (ready ? 'opacity-100' : 'opacity-0')} />
+      </div>
     </div>
   )
 }

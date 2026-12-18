@@ -10,10 +10,10 @@ import { InLabPanel } from './InLab'
 
 export function Brand({ dark, compact }: { dark?: boolean; compact?: boolean }) {
   return (
-    <Link to="/" className="flex min-w-0 items-center gap-3">
+    <Link to="/" className="flex min-w-0 flex-1 items-center gap-3">
       <img src={logo} alt="GSAL logo" className={cx('shrink-0', compact ? 'size-9 sm:size-11' : 'size-12')} />
       <div className="min-w-0 leading-tight">
-        <div className={cx('font-extrabold tracking-tight', compact ? 'text-[15px] leading-tight sm:text-lg' : 'text-xl', dark ? 'text-white' : 'text-slate-900')}>{PORTAL_NAME}</div>
+        <div className={cx('truncate font-extrabold tracking-tight', compact ? 'text-[15px] leading-tight sm:text-lg' : 'text-xl', dark ? 'text-white' : 'text-slate-900')}>{PORTAL_NAME}</div>
         <div className={cx('hidden truncate text-xs font-medium sm:block', dark ? 'text-brand-200' : 'text-slate-500')}>
           {LAB.name} ({LAB.short})
         </div>
@@ -104,12 +104,12 @@ export default function Layout({ children }: { children: ReactNode }) {
             <Menu className="size-6" />
           </button>
           <Brand dark compact />
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
             {canPost && (
-              <button onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-navy-900 shadow hover:bg-brand-50">
-                <Plus className="size-4" />
+              <button onClick={() => setAdding(true)} title="Add my update" className="inline-flex items-center gap-1.5 rounded-xl bg-white p-2 text-sm font-semibold text-navy-900 shadow hover:bg-brand-50 sm:px-3">
+                <Plus className="size-5 sm:size-4" />
                 <span className="hidden sm:inline">Add my update</span>
-                <span className="sm:hidden">Update</span>
+                <span className="sr-only sm:hidden">Add my update</span>
               </button>
             )}
             <button onClick={() => refresh()} title="Reload latest data" className="hidden rounded-lg p-2 text-slate-300 sm:block hover:bg-white/10 hover:text-white">
