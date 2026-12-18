@@ -1,6 +1,8 @@
 import { Navigate } from 'react-router-dom'
 import { useState } from 'react'
-import { CheckCircle2, ExternalLink, FlaskConical, HardDrive, Mail, Plus } from 'lucide-react'
+import { CheckCircle2, ExternalLink, FlaskConical, HardDrive, Mail, Plus, Wifi } from 'lucide-react'
+import { useEffect } from 'react'
+import { publicIp } from '../lib/presence'
 import { sendEmailOnly } from '../lib/notify'
 import { driveFolderId } from '../lib/drive'
 import { DATA_OWNER, DATA_REPO, GROUPS, ROLES } from '../lib/config'
@@ -34,6 +36,7 @@ export default function Manage() {
         action={<Button icon={<Plus className="size-4" />} onClick={() => ed.setItem({ id: '', name: '', role: 'Graduate Research Assistant', group: 'team', githubUsername: '', active: true })}>Add member</Button>}
       />
       <TestMode />
+      <LabWifi />
       <EmailSetup />
       <DriveSetup />
       <Card className="mb-5 bg-brand-50 p-4 text-sm text-slate-700">
@@ -291,6 +294,77 @@ function TestMode() {
           {adminMode ? 'Turn off' : 'Turn on'}
         </Button>
       </div>
+    </Card>
+  )
+}
+
+/** Tell the dashboard which internet connection is the lab's Wi-Fi (for "In the lab" status) */
+function LabWifi() {
+  const { incharge, saveIncharge } = useStore()
+  const ips = incharge.settings?.labIps ?? []
+  const [ip, setIp] = useState<string | null | undefined>(undefined)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    publicIp().then(setIp)
+  }, [])
+  const save = async (next: string[]) => {
+    setBusy(true)
+    await saveIncharge((f) => ({ ...f, settings: { ...f.settings, labIps: next } }), 'Lab Wi-Fi network for presence').catch(() => {})
+    setBusy(false)
+  }
+  const here = !!ip && ips.includes(ip)
+  return (
+    <Card className="mb-6 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+          <Wifi className="size-5 text-emerald-600" /> Lab Wi-Fi ("In the lab" status)
+        </h2>
+        {ips.length > 0 && (
+          <span className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700">
+            <CheckCircle2 className="size-4" /> On
+          </span>
+        )}
+      </div>
+      <p className="mt-1 text-slate-600">
+        Members who have the dashboard open while connected to the lab Wi-Fi show as <b>🟢 In the lab</b>. Each member switches it on for themselves in the menu ("Show me when I'm in the lab"). Nothing is shown about anyone who keeps it off, and no history is kept.
+      </p>
+      <ol className="mt-3 list-decimal space-y-1 pl-5 text-slate-600">
+        <li>
+          <b>Sit in the lab</b> and connect this device to the <b>lab Wi-Fi</b>.
+        </li>
+        <li>
+          Click <b>This is the lab Wi-Fi</b> below.
+        </li>
+      </ol>
+      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3 text-sm ring-1 ring-slate-200">
+        <span className="text-slate-600">
+          This device's internet address: <code className="rounded bg-white px-1.5 py-0.5 ring-1 ring-slate-200">{ip === undefined ? 'checking…' : ip ?? 'unknown'}</code>
+          {here && <span className="ml-2 font-semibold text-emerald-700">✓ lab Wi-Fi</span>}
+        </span>
+        {ip && !here && (
+          <Button className="ml-auto" busy={busy} onClick={() => save([...ips, ip])}>
+            This is the lab Wi-Fi
+          </Button>
+        )}
+      </div>
+      {ips.length > 0 && (
+        <div className="mt-3">
+          <div className="mb-1 text-sm font-medium text-slate-700">Saved lab network address{ips.length > 1 ? 'es' : ''}:</div>
+          <div className="flex flex-wrap gap-2">
+            {ips.map((x) => (
+              <span key={x} className="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-1 text-sm ring-1 ring-slate-200">
+                <code>{x}</code>
+                <button onClick={() => save(ips.filter((y) => y !== x))} className="text-red-600 hover:underline">
+                  Remove
+                </button>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      <p className="mt-3 text-sm text-slate-500">
+        If the lab's internet is restarted and everyone stops showing as "In the lab", the address may have changed. Sit in the lab and click the button again.
+      </p>
     </Card>
   )
 }

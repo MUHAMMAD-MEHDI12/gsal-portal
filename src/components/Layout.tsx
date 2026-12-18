@@ -6,6 +6,7 @@ import { LAB, PORTAL_NAME } from '../lib/config'
 import { useStore } from '../lib/store'
 import { cx } from './ui'
 import UpdateForm, { blankUpdate } from './UpdateForm'
+import { InLabPanel } from './InLab'
 
 export function Brand({ dark, compact }: { dark?: boolean; compact?: boolean }) {
   return (
@@ -130,6 +131,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <aside className="fixed top-16 bottom-0 left-0 z-20 hidden w-64 flex-col justify-between overflow-y-auto border-r border-slate-200 bg-white lg:flex">
           <div>
             {navList}
+            <InLabPanel />
             {quickLinks}
           </div>
           <div>
@@ -154,6 +156,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                   </button>
                 </div>
                 {navList}
+                <InLabPanel onNavigate={() => setOpen(false)} />
                 {quickLinks}
               </div>
               {labInfo}

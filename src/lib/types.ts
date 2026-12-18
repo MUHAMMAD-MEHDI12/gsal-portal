@@ -192,6 +192,13 @@ export interface LabSettings {
   emailEnabled?: boolean
   /** Gmail address the emails are sent from (shown only) */
   emailFrom?: string
+  /** Public internet address(es) of the lab's own Wi-Fi, used for "In the lab" status */
+  labIps?: string[]
+}
+
+/** Who is in the lab right now. Only the latest time is kept, never a history. */
+export interface PresenceFile {
+  members: Record<string, { lastSeen: string; since: string }>
 }
 
 // ---------- Datasets ----------

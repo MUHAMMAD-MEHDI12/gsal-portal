@@ -5,10 +5,12 @@ import { GROUPS } from '../lib/config'
 import { completion, daysSince, lastUpdate, useStore } from '../lib/store'
 import { Avatar, Card, Input, PageHeader, ProgressBar } from '../components/ui'
 import { freshness } from './Dashboard'
+import { usePresence } from '../lib/presence'
 
 export default function Team() {
   const { members, progress, incharge, visibleTasks } = useStore()
   const [q, setQ] = useState('')
+  const { inLab } = usePresence()
   const match = (s: string) => s.toLowerCase().includes(q.toLowerCase())
   const visible = members.filter((m) => m.active && match(m.name + m.role + (progress[m.id]?.profile.researchTitle ?? '')))
 
@@ -37,7 +39,7 @@ export default function Team() {
               ms.map((m) => (
                 <Link key={m.id} to={`/team/${m.id}`}>
                   <Card className="flex flex-wrap items-center gap-5 bg-gradient-to-r from-brand-50 to-white p-5 transition hover:ring-brand-300">
-                    <Avatar member={m} size={72} />
+                    <Avatar member={m} size={72} live={!!inLab[m.id]} />
                     <div className="flex-1">
                       <div className="text-xl font-bold text-slate-900">{m.name}</div>
                       <div className="text-slate-600">{m.role}</div>
@@ -59,9 +61,10 @@ export default function Team() {
                     <Link key={m.id} to={`/team/${m.id}`}>
                       <Card className="h-full p-5 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-200">
                         <div className="flex items-start gap-4">
-                          <Avatar member={m} size={60} />
+                          <Avatar member={m} size={60} live={!!inLab[m.id]} />
                           <div className="min-w-0 flex-1">
                             <div className="text-lg font-semibold text-slate-900">{m.name}</div>
+                            {inLab[m.id] && <div className="text-xs font-semibold text-emerald-600">● In the lab now</div>}
                             <div className="text-slate-500">{m.role}</div>
                           </div>
                         </div>

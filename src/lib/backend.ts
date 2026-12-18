@@ -6,9 +6,10 @@ import { DATA_BRANCH, DATA_OWNER, DATA_REPO } from './config'
  * history doubles as a full audit trail of who changed what and when.
  */
 export interface Backend {
-  readJSON<T>(path: string, fallback: T): Promise<T>
+  /** `branch` lets frequently-changing data (lab presence) live outside the main history */
+  readJSON<T>(path: string, fallback: T, branch?: string): Promise<T>
   /** Read latest -> apply mutation -> write. Retries on concurrent-edit conflicts. */
-  updateJSON<T>(path: string, fallback: T, mutate: (current: T) => T, message: string): Promise<T>
+  updateJSON<T>(path: string, fallback: T, mutate: (current: T) => T, message: string, branch?: string): Promise<T>
   uploadFile(path: string, file: File, message: string): Promise<void>
   downloadFile(path: string): Promise<Blob>
   deleteFile(path: string, message: string): Promise<void>
@@ -87,14 +88,14 @@ export class GitHubBackend implements Backend {
   }
 
   /** Returns { text, sha } or null when the file doesn't exist yet. */
-  private async getText(path: string): Promise<{ text: string; sha: string } | null> {
+  private async getText(path: string, branch = DATA_BRANCH): Promise<{ text: string; sha: string } | null> {
     try {
-      const res = await this.gh(`${this.base}/contents/${encodePath(path)}?ref=${DATA_BRANCH}`)
+      const res = await this.gh(`${this.base}/contents/${encodePath(path)}?ref=${encodeURIComponent(branch)}`)
       const meta = await res.json()
       if (meta.content && meta.encoding === 'base64') return { text: base64ToUtf8(meta.content), sha: meta.sha }
       // >1 MB: content is omitted, fetch raw
       const raw = await this.gh(
-        `${this.base}/contents/${encodePath(path)}?ref=${DATA_BRANCH}`,
+        `${this.base}/contents/${encodePath(path)}?ref=${encodeURIComponent(branch)}`,
         {},
         'application/vnd.github.raw+json',
       )
@@ -105,27 +106,44 @@ export class GitHubBackend implements Backend {
     }
   }
 
-  private async put(path: string, contentB64: string, message: string, sha?: string) {
+  private async put(path: string, contentB64: string, message: string, sha?: string, branch = DATA_BRANCH) {
     await this.gh(`${this.base}/contents/${encodePath(path)}`, {
       method: 'PUT',
-      body: JSON.stringify({ message, content: contentB64, branch: DATA_BRANCH, ...(sha ? { sha } : {}) }),
+      body: JSON.stringify({ message, content: contentB64, branch, ...(sha ? { sha } : {}) }),
     })
   }
 
-  async readJSON<T>(path: string, fallback: T): Promise<T> {
-    const f = await this.getText(path)
+  /** Create `branch` from the main branch if it doesn't exist yet */
+  private async ensureBranch(branch: string) {
+    const main = await (await this.gh(`${this.base}/git/ref/heads/${encodeURIComponent(DATA_BRANCH)}`)).json()
+    try {
+      await this.gh(`${this.base}/git/refs`, { method: 'POST', body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: main.object.sha }) })
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 422)) throw e // 422 = already exists
+    }
+  }
+
+  async readJSON<T>(path: string, fallback: T, branch?: string): Promise<T> {
+    const f = await this.getText(path, branch)
     return f ? (JSON.parse(f.text) as T) : fallback
   }
 
-  async updateJSON<T>(path: string, fallback: T, mutate: (c: T) => T, message: string): Promise<T> {
+  async updateJSON<T>(path: string, fallback: T, mutate: (c: T) => T, message: string, branch?: string): Promise<T> {
+    let made = false
     for (let attempt = 0; attempt < 3; attempt++) {
-      const f = await this.getText(path)
+      const f = await this.getText(path, branch)
       const current = f ? (JSON.parse(f.text) as T) : fallback
       const next = mutate(structuredClone(current))
       try {
-        await this.put(path, utf8ToBase64(JSON.stringify(next, null, 2) + '\n'), message, f?.sha)
+        await this.put(path, utf8ToBase64(JSON.stringify(next, null, 2) + '\n'), message, f?.sha, branch)
         return next
       } catch (e) {
+        if (branch && branch !== DATA_BRANCH && !made && e instanceof ApiError && (e.status === 404 || e.status === 422) && /branch/i.test(e.message)) {
+          await this.ensureBranch(branch)
+          made = true
+          attempt--
+          continue
+        }
         // 409/422 = someone saved in between; re-read and re-apply
         if (e instanceof ApiError && (e.status === 409 || e.status === 422) && attempt < 2) continue
         throw e

@@ -75,7 +75,7 @@ export function Badge({ children, tone = 'slate' }: { children: ReactNode; tone?
   return <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ring-transparent', t)}>{children}</span>
 }
 
-export function Avatar({ member, size = 40 }: { member?: Pick<Member, 'name' | 'photo'>; size?: number }) {
+export function Avatar({ member, size = 40, live }: { member?: Pick<Member, 'name' | 'photo'>; size?: number; live?: boolean }) {
   const [broken, setBroken] = useState(false)
   const initials = (member?.name || '?')
     .replace(/^Dr\.?\s+/, '')
@@ -86,11 +86,20 @@ export function Avatar({ member, size = 40 }: { member?: Pick<Member, 'name' | '
     .join('')
   const style = { width: size, height: size, fontSize: size * 0.38 }
   // Initials sit underneath, so a slow or missing photo never leaves a blank circle
-  return (
+  const pic = (
     <div style={style} className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-brand-500 to-teal-500 font-semibold text-white ring-2 ring-white">
       {initials}
       {member?.photo && !broken && <img src={member.photo} alt={member.name} onError={() => setBroken(true)} loading="lazy" className="absolute inset-0 size-full object-cover object-top" />}
     </div>
+  )
+  if (!live) return pic
+  // green dot = in the lab right now
+  const dot = Math.max(9, Math.round(size * 0.28))
+  return (
+    <span className="relative inline-flex shrink-0" title="In the lab now">
+      {pic}
+      <span className="absolute right-0 bottom-0 rounded-full bg-emerald-500 ring-2 ring-white" style={{ width: dot, height: dot }} />
+    </span>
   )
 }
 

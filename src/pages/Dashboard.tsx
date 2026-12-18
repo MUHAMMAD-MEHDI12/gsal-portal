@@ -11,6 +11,8 @@ import { scopeIcon } from './Projects'
 import { NoticeCard, useSeen, visibleTo } from './Announcements'
 import { ContourBg } from '../components/HeroArt'
 import Globe from '../components/Globe'
+import { InLabChip } from '../components/InLab'
+import { usePresence } from '../lib/presence'
 import QuickMessage from '../components/QuickMessage'
 
 export function freshness(days: number) {
@@ -117,6 +119,9 @@ export default function Dashboard() {
                 </Link>
               ))}
             </div>
+            <div className="mt-5">
+              <InLabChip />
+            </div>
             {/* Alerts as compact pills, so the first screen stays clean */}
             {(forMe.length > 0 || important.length > 0) && (
               <div className="mt-6 flex flex-wrap gap-2">
@@ -144,6 +149,7 @@ export default function Dashboard() {
 
 /** Everything below the banner lives on its own page */
 export function Overview() {
+  const { inLab } = usePresence()
   const { session, members, progress, incharge, markSeen, me, admin, students, open, myTasks, forMe, important, latestNews, upcoming, feed } = useDash()
   void session
   void members
@@ -213,9 +219,11 @@ export function Overview() {
               const t = open.filter((x) => x.assignees.includes(m.id)).length
               return (
                 <Link key={m.id} to={`/team/${m.id}`} className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 hover:bg-slate-50">
-                  <Avatar member={m} size={42} />
+                  <Avatar member={m} size={42} live={!!inLab[m.id]} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium text-slate-900">{m.name}</div>
+                    <div className="truncate font-medium text-slate-900">
+                      {m.name} {inLab[m.id] && <span className="ml-1 text-xs font-semibold text-emerald-600">● In the lab</span>}
+                    </div>
                     <div className="truncate text-sm text-slate-500">{lu ? `Latest: ${lu.title}` : m.role}</div>
                   </div>
                   {t > 0 && <span className="hidden text-sm text-slate-500 sm:inline">{t} task{t === 1 ? '' : 's'}</span>}

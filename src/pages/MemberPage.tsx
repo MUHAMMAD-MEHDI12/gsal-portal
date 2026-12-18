@@ -8,6 +8,7 @@ import UpdateForm, { blankUpdate } from '../components/UpdateForm'
 import { TaskRow, sortTasks } from './Tasks'
 import { AnnouncementCard, sortAnnouncements } from './Announcements'
 import QuickMessage from '../components/QuickMessage'
+import { usePresence } from '../lib/presence'
 import { EventCard } from './CalendarPage'
 
 type Tab = 'updates' | 'tasks' | 'milestones' | 'profile'
@@ -18,6 +19,7 @@ export default function MemberPage() {
   const m = members.find((x) => x.id === id)
   const [tab, setTab] = useState<Tab>('updates')
   const [tagging, setTagging] = useState(false)
+  const { inLab } = usePresence()
   if (!m) return <Empty icon={<Circle />} title="Member not found" action={<Link to="/team" className="text-brand-600">Back to team</Link>} />
 
   const p = progress[id]
@@ -35,11 +37,12 @@ export default function MemberPage() {
       <div className="h-20 bg-gradient-to-r from-navy-900 via-brand-800 to-brand-600" />
       <div className="flex flex-col gap-4 px-6 pb-6 sm:flex-row sm:flex-wrap sm:items-end sm:gap-5">
         <div className="-mt-12">
-          <Avatar member={m} size={104} />
+          <Avatar member={m} size={104} live={!!inLab[m.id]} />
         </div>
         <div className="min-w-0 flex-1 sm:pt-3">
           <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
             {m.name} {isMe && <span className="align-middle text-sm font-medium text-brand-600">(you)</span>}
+            {inLab[m.id] && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 align-middle text-sm font-semibold text-emerald-700 ring-1 ring-emerald-200">● In the lab now</span>}
           </h1>
           <p className="text-slate-500">
             {m.role}
