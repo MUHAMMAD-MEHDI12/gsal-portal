@@ -202,6 +202,9 @@ export interface Session {
   login: string
   avatarUrl?: string
   member?: Member
+  /** Lab admin (the Lab Incharge): assigns tasks, tags members, sees everyone's tasks and messages */
   isAdmin: boolean
+  /** May open Manage members (setup): the Lab Incharge or the owner of the data repo */
+  canSetup: boolean
   mode: 'github' | 'demo'
 }

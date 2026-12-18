@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { AlertCircle, BookMarked, Globe, HardDrive, CalendarDays, CheckCircle2, Database, FlaskConical, FolderKanban, LayoutDashboard, ListTodo, LogOut, Megaphone, Menu, Plus, RefreshCw, UserCog, Users, X } from 'lucide-react'
+import { AlertCircle, BookMarked, CircleUser, Globe, HardDrive, CalendarDays, CheckCircle2, Database, FlaskConical, FolderKanban, LayoutDashboard, ListTodo, LogOut, Megaphone, Menu, Plus, RefreshCw, UserCog, Users, X } from 'lucide-react'
 import logo from '../assets/gsal-logo.png'
 import { LAB, PORTAL_NAME } from '../lib/config'
-import { shortName, useStore } from '../lib/store'
-import { Avatar, cx } from './ui'
+import { useStore } from '../lib/store'
+import { cx } from './ui'
 import UpdateForm, { blankUpdate } from './UpdateForm'
 
 export function Brand({ dark, compact }: { dark?: boolean; compact?: boolean }) {
@@ -39,7 +39,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     { to: '/team', label: 'Team', icon: Users },
     { to: '/datasets', label: 'Datasets', icon: Database },
     { to: '/publications', label: 'Publications', icon: BookMarked },
-    ...(session?.isAdmin ? [{ to: '/manage', label: 'Manage members', icon: UserCog }] : []),
+    ...(session?.canSetup ? [{ to: '/manage', label: 'Manage members', icon: UserCog }] : []),
   ]
 
   const navList = (
@@ -71,7 +71,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <HardDrive className="size-5 text-emerald-600" /> Lab Google Drive
         </a>
       ) : (
-        session?.isAdmin && (
+        session?.canSetup && (
           <Link to="/manage#drive" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium text-slate-500 hover:bg-slate-100">
             <HardDrive className="size-5" /> Connect Google Drive
           </Link>
@@ -112,10 +112,11 @@ export default function Layout({ children }: { children: ReactNode }) {
             <button onClick={() => refresh()} title="Reload latest data" className="hidden rounded-lg p-2 text-slate-300 sm:block hover:bg-white/10 hover:text-white">
               <RefreshCw className={cx('size-5', loading && 'animate-spin')} />
             </button>
-            <Link to={me ? `/team/${me.id}` : '/team'} title="My page" className="hidden items-center gap-2 rounded-xl py-1 pr-2 pl-1 text-sm text-white hover:bg-white/10 sm:flex">
-              {me ? <Avatar member={me} size={34} /> : <img src={session?.avatarUrl} className="size-8 rounded-full" alt="" />}
-              <span className="hidden max-w-36 truncate md:inline">{me ? shortName(me.name) : session?.login}</span>
-            </Link>
+            {me && !me.isIncharge && (
+              <Link to={`/team/${me.id}`} title="My page" className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white">
+                <CircleUser className="size-5" />
+              </Link>
+            )}
             <button onClick={signOut} title="Sign out" className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white">
               <LogOut className="size-5" />
             </button>

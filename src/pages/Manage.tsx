@@ -14,7 +14,7 @@ export default function Manage() {
   const { members, saveMembers, session } = useStore()
   const confirm = useConfirm()
   const ed = useEditor<Member>()
-  if (!session?.isAdmin) return <Navigate to="/" replace />
+  if (!session?.canSetup) return <Navigate to="/" replace />
 
   const slug = (s: string) => s.toLowerCase().replace(/^dr\.?\s+/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   const save = (m: Member) => {

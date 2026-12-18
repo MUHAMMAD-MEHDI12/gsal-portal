@@ -33,7 +33,7 @@ export function DeliveryOptions({ github, setGithub, email, setEmail, who = 'the
       {!emailReady && (
         <p className="pl-7 text-xs text-slate-500">
           Email isn't set up yet.{' '}
-          {session?.isAdmin && (
+          {session?.canSetup && (
             <Link to="/manage" className="font-medium text-brand-600 hover:underline">
               Set it up in Manage members
             </Link>

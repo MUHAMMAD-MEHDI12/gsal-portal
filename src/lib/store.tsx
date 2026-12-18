@@ -82,7 +82,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const mf = await loadAll(b)
         const member = mf.members.find((m) => m.githubUsername && m.githubUsername.toLowerCase() === login.toLowerCase())
         setBackend(b)
-        setSession({ login, avatarUrl, member, isAdmin: repoAdmin || !!member?.isIncharge, mode })
+        // Sir (Lab Incharge) is the lab admin. The repo owner, if they are a student, is NOT:
+        // they only get the setup page and otherwise see the portal like any member.
+        const isAdmin = !!member?.isIncharge || (repoAdmin && !member)
+        setSession({ login, avatarUrl, member, isAdmin, canSetup: isAdmin || repoAdmin, mode })
       } finally {
         setLoading(false)
       }
