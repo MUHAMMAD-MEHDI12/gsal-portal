@@ -1,0 +1,250 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { DemoBackend, GitHubBackend, verifyGitHubToken, type Backend } from './backend'
+import { PATHS } from './config'
+import { EMPTY_DATASETS, EMPTY_INCHARGE, MEMBERS, demoSeed, emptyProgress } from './seed'
+import type { DatasetsFile, InchargeFile, Member, MembersFile, ProgressFile, Session } from './types'
+
+const TOKEN_KEY = 'gsal.token'
+
+interface Toast {
+  id: number
+  kind: 'ok' | 'err'
+  text: string
+}
+
+interface Store {
+  session: Session | null
+  loading: boolean
+  members: Member[]
+  membersFile: MembersFile
+  progress: Record<string, ProgressFile>
+  incharge: InchargeFile
+  datasets: DatasetsFile
+  backend: Backend | null
+  toasts: Toast[]
+  signIn(token: string, remember: boolean): Promise<void>
+  signInDemo(): Promise<void>
+  signOut(): void
+  refresh(): Promise<void>
+  canEdit(memberId: string): boolean
+  saveProgress(memberId: string, mutate: (p: ProgressFile) => ProgressFile, msg: string): Promise<void>
+  saveIncharge(mutate: (p: InchargeFile) => InchargeFile, msg: string): Promise<void>
+  saveDatasets(mutate: (p: DatasetsFile) => DatasetsFile, msg: string): Promise<void>
+  saveMembers(mutate: (p: MembersFile) => MembersFile, msg: string): Promise<void>
+  notify(text: string, kind?: 'ok' | 'err'): void
+}
+
+const Ctx = createContext<Store | null>(null)
+export const useStore = () => {
+  const s = useContext(Ctx)
+  if (!s) throw new Error('StoreProvider missing')
+  return s
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null)
+  const [backend, setBackend] = useState<Backend | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [membersFile, setMembersFile] = useState<MembersFile>(MEMBERS)
+  const [progress, setProgress] = useState<Record<string, ProgressFile>>({})
+  const [incharge, setIncharge] = useState<InchargeFile>(EMPTY_INCHARGE)
+  const [datasets, setDatasets] = useState<DatasetsFile>(EMPTY_DATASETS)
+  const [toasts, setToasts] = useState<Toast[]>([])
+  const toastId = useRef(0)
+
+  const notify = useCallback((text: string, kind: 'ok' | 'err' = 'ok') => {
+    const id = ++toastId.current
+    setToasts((t) => [...t, { id, kind, text }])
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'err' ? 7000 : 3000)
+  }, [])
+
+  const loadAll = useCallback(async (b: Backend) => {
+    const mf = await b.readJSON<MembersFile>(PATHS.members, MEMBERS)
+    const students = mf.members.filter((m) => !m.isIncharge)
+    const [inc, ds, ...prog] = await Promise.all([
+      b.readJSON<InchargeFile>(PATHS.incharge, EMPTY_INCHARGE),
+      b.readJSON<DatasetsFile>(PATHS.datasets, EMPTY_DATASETS),
+      ...students.map((m) => b.readJSON<ProgressFile>(PATHS.progress(m.id), emptyProgress(m.id))),
+    ])
+    setMembersFile(mf)
+    setIncharge(inc)
+    setDatasets(ds)
+    setProgress(Object.fromEntries(students.map((m, i) => [m.id, prog[i]])))
+    return mf
+  }, [])
+
+  const start = useCallback(
+    async (b: Backend, login: string, avatarUrl: string | undefined, repoAdmin: boolean, mode: Session['mode']) => {
+      setLoading(true)
+      try {
+        const mf = await loadAll(b)
+        const member = mf.members.find((m) => m.githubUsername && m.githubUsername.toLowerCase() === login.toLowerCase())
+        setBackend(b)
+        setSession({ login, avatarUrl, member, isAdmin: repoAdmin || !!member?.isIncharge, mode })
+      } finally {
+        setLoading(false)
+      }
+    },
+    [loadAll],
+  )
+
+  const signIn = useCallback(
+    async (token: string, remember: boolean) => {
+      const info = await verifyGitHubToken(token.trim())
+      ;(remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token.trim())
+      await start(new GitHubBackend(token.trim()), info.login, info.avatarUrl, info.isRepoAdmin, 'github')
+    },
+    [start],
+  )
+
+  const signInDemo = useCallback(async () => {
+    await start(new DemoBackend(demoSeed()), 'adeelpu', undefined, true, 'demo')
+  }, [start])
+
+  const signOut = useCallback(() => {
+    try {
+      localStorage.removeItem(TOKEN_KEY)
+      sessionStorage.removeItem(TOKEN_KEY)
+    } catch {
+      /* storage may be unavailable */
+    }
+    setSession(null)
+    setBackend(null)
+    setProgress({})
+  }, [])
+
+  // Resume a saved session
+  useEffect(() => {
+    let saved: string | null = null
+    try {
+      saved = sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY)
+    } catch {
+      /* ignore */
+    }
+    if (saved) {
+      const remember = !!localStorage.getItem(TOKEN_KEY)
+      setLoading(true)
+      signIn(saved, remember).catch(() => {
+        signOut()
+        setLoading(false)
+      })
+    }
+  }, [signIn, signOut])
+
+  const canEdit = useCallback(
+    (memberId: string) => !!session && (session.isAdmin || session.member?.id === memberId),
+    [session],
+  )
+
+  const guard = useCallback(
+    async <T,>(fn: () => Promise<T>, okMsg: string) => {
+      try {
+        const r = await fn()
+        notify(okMsg)
+        return r
+      } catch (e) {
+        notify(e instanceof Error ? e.message : 'Save failed', 'err')
+        throw e
+      }
+    },
+    [notify],
+  )
+
+  const commitMsg = useCallback((msg: string) => `${msg} — by ${session?.login ?? 'unknown'}`, [session])
+
+  const saveProgress: Store['saveProgress'] = useCallback(
+    async (memberId, mutate, msg) => {
+      if (!backend) return
+      const next = await guard(
+        () => backend.updateJSON(PATHS.progress(memberId), emptyProgress(memberId), mutate, commitMsg(msg)),
+        'Saved',
+      )
+      setProgress((p) => ({ ...p, [memberId]: next }))
+    },
+    [backend, guard, commitMsg],
+  )
+  const saveIncharge: Store['saveIncharge'] = useCallback(
+    async (mutate, msg) => {
+      if (!backend) return
+      setIncharge(await guard(() => backend.updateJSON(PATHS.incharge, EMPTY_INCHARGE, mutate, commitMsg(msg)), 'Saved'))
+    },
+    [backend, guard, commitMsg],
+  )
+  const saveDatasets: Store['saveDatasets'] = useCallback(
+    async (mutate, msg) => {
+      if (!backend) return
+      setDatasets(await guard(() => backend.updateJSON(PATHS.datasets, EMPTY_DATASETS, mutate, commitMsg(msg)), 'Saved'))
+    },
+    [backend, guard, commitMsg],
+  )
+  const saveMembers: Store['saveMembers'] = useCallback(
+    async (mutate, msg) => {
+      if (!backend) return
+      setMembersFile(await guard(() => backend.updateJSON(PATHS.members, MEMBERS, mutate, commitMsg(msg)), 'Saved'))
+    },
+    [backend, guard, commitMsg],
+  )
+
+  const refresh = useCallback(async () => {
+    if (!backend) return
+    setLoading(true)
+    try {
+      await loadAll(backend)
+    } finally {
+      setLoading(false)
+    }
+  }, [backend, loadAll])
+
+  const value = useMemo<Store>(
+    () => ({
+      session,
+      loading,
+      members: membersFile.members,
+      membersFile,
+      progress,
+      incharge,
+      datasets,
+      backend,
+      toasts,
+      signIn,
+      signInDemo,
+      signOut,
+      refresh,
+      canEdit,
+      saveProgress,
+      saveIncharge,
+      saveDatasets,
+      saveMembers,
+      notify,
+    }),
+    [session, loading, membersFile, progress, incharge, datasets, backend, toasts, signIn, signInDemo, signOut, refresh, canEdit, saveProgress, saveIncharge, saveDatasets, saveMembers, notify],
+  )
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+// ---------- helpers ----------
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
+export const today = () => new Date().toISOString().slice(0, 10)
+
+export function completion(p?: ProgressFile) {
+  if (!p || p.milestones.length === 0) return 0
+  return Math.round((p.milestones.filter((m) => m.status === 'done').length / p.milestones.length) * 100)
+}
+export function lastUpdate(p?: ProgressFile) {
+  if (!p || p.updates.length === 0) return undefined
+  return [...p.updates].sort((a, b) => b.date.localeCompare(a.date))[0]
+}
+export function daysSince(date?: string) {
+  if (!date) return Infinity
+  return Math.floor((Date.now() - new Date(date + 'T00:00:00').getTime()) / 86400000)
+}
+export function fmtDate(date?: string) {
+  if (!date) return '—'
+  return new Date(date + (date.length === 10 ? 'T00:00:00' : '')).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+export function fmtBytes(n: number) {
+  if (n < 1024) return `${n} B`
+  if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`
+  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`
+  return `${(n / 1024 ** 3).toFixed(2)} GB`
+}
