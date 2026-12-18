@@ -1,3 +1,4 @@
+import { MapBg } from '../components/MapBg'
 import { useMemo, useState } from 'react'
 import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Download, ExternalLink, ListTodo, MapPin, Plus, Star } from 'lucide-react'
 import { EVENT_TYPES } from '../lib/config'
@@ -132,8 +133,10 @@ export default function CalendarPage() {
         subtitle="Meetings, conferences, workshops and deadlines. Add any of them to your own phone calendar to get reminders."
         action={<Button icon={<Plus className="size-4" />} onClick={() => ed.setItem(blank(picked ?? today()))}>Add to calendar</Button>}
       />
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_1fr]">
-        <Card className="p-4 sm:p-5">
+      <div className="grid gap-6 2xl:grid-cols-[1.15fr_1fr] [&>*]:min-w-0">
+        <Card className="relative overflow-hidden p-4 sm:p-5">
+          <MapBg />
+          <div className="relative">
           <div className="mb-3 flex items-center justify-between">
             <button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="rounded-lg p-2 hover:bg-slate-100" aria-label="Previous month">
               <ChevronLeft className="size-5" />
@@ -162,9 +165,9 @@ export default function CalendarPage() {
                   onClick={() => setPicked(picked === s ? null : s)}
                   className={cx(
                     'flex min-h-16 flex-col items-stretch rounded-lg p-1 text-left text-xs ring-1 transition sm:min-h-20',
-                    inMonth ? 'bg-white ring-slate-100' : 'bg-slate-50 text-slate-400 ring-transparent',
+                    inMonth ? 'bg-white/60 ring-slate-200/70 hover:bg-white/90' : 'bg-white/25 text-slate-400 ring-transparent',
                     s === today() && 'ring-2 ring-brand-500',
-                    picked === s && 'bg-brand-50 ring-2 ring-brand-600',
+                    picked === s && 'bg-brand-50/90 ring-2 ring-brand-600',
                   )}
                 >
                   <span className={cx('mb-0.5 font-semibold', s === today() && 'text-brand-700')}>{d.getDate()}</span>
@@ -183,6 +186,7 @@ export default function CalendarPage() {
             <span className="flex items-center gap-1.5"><i className="size-3 rounded bg-amber-500" /> Important</span>
             <span className="flex items-center gap-1.5"><i className="size-3 rounded bg-brand-100" /> Event</span>
             <span className="flex items-center gap-1.5"><i className="size-3 rounded bg-red-100" /> Task deadline</span>
+          </div>
           </div>
         </Card>
 
