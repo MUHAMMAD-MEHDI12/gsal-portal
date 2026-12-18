@@ -19,13 +19,28 @@ const FRESH_MS = 15 * 60_000 // counted as "in the lab" for 15 minutes after the
 const OPT_KEY = 'gsal.presence'
 const EMPTY: PresenceFile = { members: {} }
 
+/**
+ * This network's public IPv4 address. Tries several services in turn, because some networks
+ * block or time out on one of them (api.ipify.org times out on the lab's network).
+ * IPv4 only, so every device on the same Wi-Fi gets the same answer.
+ */
+const IP_SERVICES = ['https://ipv4.icanhazip.com/', 'https://api.ipify.org/', 'https://ipinfo.io/ip', 'https://v4.ident.me/']
+const IPV4 = /^(\d{1,3}\.){3}\d{1,3}$/
+
 export async function publicIp(): Promise<string | null> {
-  try {
-    const r = await fetch('https://api.ipify.org?format=json', { cache: 'no-store' })
-    return ((await r.json()) as { ip: string }).ip
-  } catch {
-    return null
+  for (const url of IP_SERVICES) {
+    try {
+      const ctrl = new AbortController()
+      const timer = setTimeout(() => ctrl.abort(), 4000)
+      const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal })
+      clearTimeout(timer)
+      const ip = (await r.text()).trim()
+      if (r.ok && IPV4.test(ip)) return ip
+    } catch {
+      /* try the next one */
+    }
   }
+  return null
 }
 
 interface Presence {
