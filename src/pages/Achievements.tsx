@@ -1,13 +1,20 @@
-import { ExternalLink, Map, Plus, Trophy } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronDown, ExternalLink, Map, Plus, Trophy } from 'lucide-react'
 import { uid, useCanManage, useStore } from '../lib/store'
 import type { Achievement, Visualization } from '../lib/types'
-import { Button, Card, Empty, Field, Input, Modal, OwnerActions, PageHeader, useConfirm } from '../components/ui'
+import { Avatar, Button, Card, Empty, Field, Input, Modal, OwnerActions, PageHeader, cx, useConfirm } from '../components/ui'
 import { MemberPicker, Names, People, useEditor } from '../components/people'
 
 /** Lab achievements (awards, diplomas, competitions) and visualizations made by members */
 export default function Achievements() {
-  const { incharge, saveIncharge, session } = useStore()
+  const { incharge, saveIncharge, session, members } = useStore()
   const canManage = useCanManage()
+  const [openId, setOpenId] = useState<string | null>(null)
+  // One group per person, in roster order (Sir first); a shared visualization appears under each maker
+  const groups = members
+    .map((m) => ({ m, items: incharge.visualizations.filter((v) => v.members.includes(m.id)) }))
+    .filter((g) => g.items.length)
+  const unassigned = incharge.visualizations.filter((v) => !v.members.some((id) => members.some((m) => m.id === id)))
   const confirm = useConfirm()
   const ach = useEditor<Achievement>()
   const viz = useEditor<Visualization>()
@@ -49,30 +56,51 @@ export default function Achievements() {
       </section>
 
       <section>
-        <PageHeader title="Visualizations" subtitle="Maps, animations and dashboards made by lab members." action={<Button variant="secondary" icon={<Plus className="size-4" />} onClick={() => viz.setItem({ id: uid(), title: '', members: mine, createdBy: me })}>Add visualization</Button>} />
+        <PageHeader title="Visualizations" subtitle="Grouped by person. Click a name to see all of their visualizations." action={<Button variant="secondary" icon={<Plus className="size-4" />} onClick={() => viz.setItem({ id: uid(), title: '', members: mine, createdBy: me })}>Add visualization</Button>} />
         {incharge.visualizations.length === 0 ? (
           <Empty icon={<Map className="size-6" />} title="No visualizations yet" />
         ) : (
-          <Card className="divide-y divide-slate-100">
-            {incharge.visualizations.map((v) => (
-              <div key={v.id} className="flex flex-wrap items-center gap-4 p-4">
-                <Map className="size-5 shrink-0 text-brand-600" />
-                <div className="min-w-0 flex-1">
-                  <div className="font-medium text-slate-900">{v.title}</div>
-                  <div className="text-sm text-slate-500">
-                    <Names ids={v.members} />
-                  </div>
-                </div>
-                {v.link && (
-                  <a href={v.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600">
-                    Open <ExternalLink className="size-3.5" />
-                  </a>
-                )}
-                <People ids={v.members} size={26} />
-                {canManage(v.createdBy) && <OwnerActions small onEdit={() => viz.setItem(v)} onDelete={async () => (await confirm('Delete this visualization?')) && saveIncharge((f) => ({ ...f, visualizations: f.visualizations.filter((x) => x.id !== v.id) }), 'Delete visualization')} />}
-              </div>
-            ))}
-          </Card>
+          <div className="space-y-3">
+            {[...groups.map((g) => ({ key: g.m.id, member: g.m, items: g.items })), ...(unassigned.length ? [{ key: '_none', member: undefined, items: unassigned }] : [])].map((g) => {
+              const open = openId === g.key
+              return (
+                <Card key={g.key} className={cx('overflow-hidden transition', open && 'ring-brand-300')}>
+                  <button onClick={() => setOpenId(open ? null : g.key)} className="flex w-full items-center gap-4 p-4 text-left hover:bg-slate-50 sm:p-5" aria-expanded={open}>
+                    {g.member ? <Avatar member={g.member} size={48} /> : <Map className="size-8 text-slate-400" />}
+                    <div className="min-w-0 flex-1">
+                      <div className="text-lg font-semibold text-slate-900">{g.member ? `${g.member.name}'s visualizations` : 'Other visualizations'}</div>
+                      <div className="text-sm text-slate-500">{g.member?.role}</div>
+                    </div>
+                    <span className="rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-700">{g.items.length}</span>
+                    <ChevronDown className={cx('size-5 text-slate-400 transition', open && 'rotate-180')} />
+                  </button>
+                  {open && (
+                    <div className="divide-y divide-slate-100 border-t border-slate-100 bg-slate-50/50">
+                      {g.items.map((v) => (
+                        <div key={v.id} className="flex flex-wrap items-center gap-4 px-5 py-3.5">
+                          <Map className="size-5 shrink-0 text-brand-600" />
+                          <div className="min-w-0 flex-1">
+                            <div className="font-medium text-slate-900">{v.title}</div>
+                            {v.members.length > 1 && (
+                              <div className="text-sm text-slate-500">
+                                With <Names ids={v.members.filter((id) => id !== g.key)} />
+                              </div>
+                            )}
+                          </div>
+                          {v.link && (
+                            <a href={v.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600">
+                              Open <ExternalLink className="size-3.5" />
+                            </a>
+                          )}
+                          {canManage(v.createdBy) && <OwnerActions small onEdit={() => viz.setItem(v)} onDelete={async () => (await confirm('Delete this visualization?')) && saveIncharge((f) => ({ ...f, visualizations: f.visualizations.filter((x) => x.id !== v.id) }), 'Delete visualization')} />}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              )
+            })}
+          </div>
         )}
       </section>
 
