@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { AtSign, Bell, Check, Heart, Info, Megaphone, Plus, TriangleAlert } from 'lucide-react'
-import { notifyAnnouncement } from '../lib/notify'
 import { fmtDate, today, uid, useStore } from '../lib/store'
 import type { Announcement, NoticeKind, Session } from '../lib/types'
 import { Button, Empty, Field, Input, Modal, OwnerActions, PageHeader, Select, Textarea, cx, useConfirm } from '../components/ui'
 import { MemberPicker, Names, useEditor } from '../components/people'
-import QuickMessage from '../components/QuickMessage'
+import QuickMessage, { DeliveryOptions } from '../components/QuickMessage'
+import { useDeliver } from '../components/useDeliver'
 
 /** A message tagged to specific members is shown only to them and to the admin. */
 export const visibleTo = (a: Announcement, s: Session | null) => !a.to?.length || !!s?.isAdmin || (!!s?.member && a.to.includes(s.member.id))
@@ -82,9 +82,10 @@ export const AnnouncementCard = NoticeCard
 export const sortAnnouncements = (a: Announcement, b: Announcement) => Number(!!b.important) - Number(!!a.important) || b.date.localeCompare(a.date)
 
 export default function Announcements() {
-  const { incharge, saveIncharge, session, backend, members, notify } = useStore()
+  const { incharge, saveIncharge, session } = useStore()
   const confirm = useConfirm()
-  const ed = useEditor<Announcement & { notifyGh?: boolean }>()
+  const ed = useEditor<Announcement & { notifyGh?: boolean; mail?: boolean }>()
+  const { deliver } = useDeliver()
   const [tagging, setTagging] = useState(false)
   const [tab, setTab] = useState<'all' | 'messages'>('all')
   const admin = !!session?.isAdmin
@@ -92,17 +93,15 @@ export default function Announcements() {
   const list = visible.filter((a) => (tab === 'messages' ? a.to?.length : !a.to?.length)).sort(sortAnnouncements)
   const msgCount = visible.filter((a) => a.to?.length).length
 
-  const save = (x: Announcement & { notifyGh?: boolean }) =>
+  const save = (x: Announcement & { notifyGh?: boolean; mail?: boolean }) =>
     ed.run(async () => {
-      const { notifyGh, ...a } = x
-      if (notifyGh && backend && session?.mode === 'github') {
-        try {
-          a.issueNumber = await notifyAnnouncement(backend, a, members, session.member?.name ?? session.login)
-        } catch {
-          notify("Saved, but the GitHub notification failed. Your token needs 'Issues: Read and write' permission.", 'err')
-        }
+      const { notifyGh, mail, ...a } = x
+      const isNew = !incharge.announcements.some((y) => y.id === a.id)
+      if (isNew) {
+        const n = await deliver({ notice: a }, { github: !!notifyGh, email: !!mail })
+        if (notifyGh) a.issueNumber = n
       }
-      await saveIncharge((f) => ({ ...f, announcements: f.announcements.some((y) => y.id === a.id) ? f.announcements.map((y) => (y.id === a.id ? a : y)) : [a, ...f.announcements] }), `Announcement: ${a.title}`)
+      await saveIncharge((f) => ({ ...f, announcements: isNew ? [a, ...f.announcements] : f.announcements.map((y) => (y.id === a.id ? a : y)) }), `Announcement: ${a.title}`)
     })
 
   return (
@@ -180,12 +179,9 @@ export default function Announcements() {
                 <b>Mark as important.</b> It's shown highlighted at the top of the dashboard.
               </span>
             </label>
-            <label className="flex items-center gap-3 rounded-xl bg-brand-50 p-3 text-sm">
-              <input type="checkbox" checked={!!ed.item.notifyGh} onChange={(e) => ed.setItem({ ...ed.item!, notifyGh: e.target.checked })} />
-              <span>
-                <b>Notify on GitHub</b> (notification + email)
-              </span>
-            </label>
+            {!incharge.announcements.some((y) => y.id === ed.item!.id) && (
+              <DeliveryOptions who={ed.item.to?.length ? 'them' : 'everyone'} github={!!ed.item.notifyGh} setGithub={(v) => ed.setItem({ ...ed.item!, notifyGh: v })} email={!!ed.item.mail} setEmail={(v) => ed.setItem({ ...ed.item!, mail: v })} />
+            )}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => ed.setItem(null)}>
                 Cancel

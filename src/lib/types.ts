@@ -163,6 +163,10 @@ export interface InchargeFile {
 export interface LabSettings {
   /** Shared Google Drive folder of the lab */
   driveFolderUrl?: string
+  /** Automatic email is set up (Gmail app password added to the data repo's secrets) */
+  emailEnabled?: boolean
+  /** Gmail address the emails are sent from (shown only) */
+  emailFrom?: string
 }
 
 // ---------- Datasets ----------

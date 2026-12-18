@@ -14,7 +14,7 @@ type Tab = 'updates' | 'tasks' | 'milestones' | 'profile'
 
 export default function MemberPage() {
   const { id = '' } = useParams()
-  const { members, progress, canEdit, incharge, datasets, session } = useStore()
+  const { members, progress, canEdit, incharge, datasets, session, visibleTasks } = useStore()
   const m = members.find((x) => x.id === id)
   const [tab, setTab] = useState<Tab>('updates')
   const [tagging, setTagging] = useState(false)
@@ -23,7 +23,7 @@ export default function MemberPage() {
   const p = progress[id]
   const editable = canEdit(id)
   const isMe = session?.member?.id === id
-  const tasks = incharge.tasks.filter((t) => t.assignees.includes(id)).sort(sortTasks)
+  const tasks = visibleTasks.filter((t) => t.assignees.includes(id)).sort(sortTasks)
   const openTasks = tasks.filter((t) => t.status !== 'done')
   const myDatasets = datasets.datasets.filter((d) => d.ownerId === id)
   const myProjects = incharge.projects.filter((x) => x.team.includes(id))
@@ -115,10 +115,10 @@ export default function MemberPage() {
           </section>
         </div>
         <section>
-          <SectionHead title="Open tasks for the team" to="/tasks" />
+          <SectionHead title={session?.isAdmin ? 'Open tasks for the team' : 'My open tasks'} to="/tasks" />
           <Card className="divide-y divide-slate-100">
-            {incharge.tasks.filter((t) => t.status !== 'done').sort(sortTasks).map((t) => <TaskRow key={t.id} t={t} />)}
-            {!incharge.tasks.some((t) => t.status !== 'done') && <p className="p-5 text-slate-500">No open tasks.</p>}
+            {visibleTasks.filter((t) => t.status !== 'done').sort(sortTasks).map((t) => <TaskRow key={t.id} t={t} />)}
+            {!visibleTasks.some((t) => t.status !== 'done') && <p className="p-5 text-slate-500">No open tasks.</p>}
           </Card>
         </section>
       </div>

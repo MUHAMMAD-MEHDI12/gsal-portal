@@ -22,13 +22,13 @@ export function Brand({ dark, compact }: { dark?: boolean; compact?: boolean }) 
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { session, signOut, refresh, loading, toasts, incharge } = useStore()
+  const { session, signOut, refresh, loading, toasts, incharge, visibleTasks } = useStore()
   const [open, setOpen] = useState(false)
   const [adding, setAdding] = useState(false)
   const loc = useLocation()
   const me = session?.member
   const canPost = !!me && !me.isIncharge
-  const openTasks = incharge.tasks.filter((t) => t.status !== 'done' && (!me || session?.isAdmin || t.assignees.includes(me.id))).length
+  const openTasks = visibleTasks.filter((t) => t.status !== 'done').length
 
   const nav = [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -164,7 +164,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </div>
         )}
 
-        <main key={loc.pathname} className="max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main key={loc.pathname} className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8 2xl:px-12">
           {children}
         </main>
       </div>

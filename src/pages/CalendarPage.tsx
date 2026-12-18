@@ -82,7 +82,7 @@ export function EventCard({ e, onEdit, onDelete, compact }: { e: LabEvent; onEdi
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 export default function CalendarPage() {
-  const { incharge, saveIncharge, session, backend, members, notify } = useStore()
+  const { incharge, saveIncharge, session, backend, members, notify, visibleTasks } = useStore()
   const canManage = useCanManage()
   const confirm = useConfirm()
   const ed = useEditor<LabEvent & { notifyGh?: boolean }>()
@@ -93,7 +93,7 @@ export default function CalendarPage() {
   const [picked, setPicked] = useState<string | null>(null)
 
   const events = incharge.events
-  const deadlines = incharge.tasks.filter((t) => t.due && t.status !== 'done')
+  const deadlines = visibleTasks.filter((t) => t.due && t.status !== 'done')
 
   const days = useMemo(() => {
     const start = new Date(month)

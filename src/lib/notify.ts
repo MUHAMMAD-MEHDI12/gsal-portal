@@ -1,6 +1,7 @@
 import { ApiError, type Backend } from './backend'
 import { PORTAL_NAME } from './config'
 import type { Announcement, LabEvent, LabTask, Member } from './types'
+import { emailBlock, type EmailReq } from './email'
 
 /**
  * GitHub notifications.
@@ -27,7 +28,7 @@ async function create(b: Backend, title: string, body: string, assignees: string
   }
 }
 
-export async function notifyTask(b: Backend, t: LabTask, members: Member[], fromName: string) {
+export async function notifyTask(b: Backend, t: LabTask, members: Member[], fromName: string, email?: EmailReq) {
   const logins = loginsFor(t.assignees, members)
   const pr = t.priority === 'urgent' ? '🔥 MOST IMPORTANT · ' : t.priority === 'high' ? 'High priority · ' : ''
   const body = [
@@ -40,12 +41,12 @@ export async function notifyTask(b: Backend, t: LabTask, members: Member[], from
     '',
     `Update its status in the [${PORTAL_NAME}](${portalLink()}#/tasks).`,
   ].join('\n')
-  const labels = ['task', ...(t.priority === 'urgent' ? ['most important'] : t.priority === 'high' ? ['high priority'] : [])]
+  const labels = ['task', ...(t.priority === 'urgent' ? ['most important'] : t.priority === 'high' ? ['high priority'] : []), ...(email?.to.length ? ['email'] : [])]
   if (t.issueNumber) {
     await b.updateIssue(t.issueNumber, { title: `${pr}${t.title}`, body, assignees: logins, labels, state: t.status === 'done' ? 'closed' : 'open' })
     return t.issueNumber
   }
-  return create(b, `${pr}${t.title}`, body, logins, labels)
+  return create(b, `${pr}${t.title}`, body + emailBlock(email), logins, labels)
 }
 
 export async function closeIssue(b: Backend, n?: number, open = false) {
@@ -54,7 +55,7 @@ export async function closeIssue(b: Backend, n?: number, open = false) {
 
 const kindLabel = { info: 'Notice', reminder: '⏰ Reminder', warning: '⚠️ Warning', appreciation: '👏 Appreciation' } as const
 
-export async function notifyAnnouncement(b: Backend, a: Announcement, members: Member[], fromName: string) {
+export async function notifyAnnouncement(b: Backend, a: Announcement, members: Member[], fromName: string, email?: EmailReq) {
   const tagged = a.to?.length ? a.to : null
   const logins = loginsFor(tagged ?? members.filter((m) => m.active && !m.isIncharge).map((m) => m.id), members)
   const kind = kindLabel[a.kind ?? 'info']
@@ -68,7 +69,7 @@ export async function notifyAnnouncement(b: Backend, a: Announcement, members: M
     `[Open the ${PORTAL_NAME}](${portalLink()})`,
   ].join('\n')
   const title = `${tagged && a.kind && a.kind !== 'info' ? kind + ': ' : a.important ? '📢 ' : ''}${a.title}`
-  return create(b, title, body, tagged ? logins : [], [tagged ? 'message' : 'announcement', ...(a.kind && a.kind !== 'info' ? [a.kind] : [])])
+  return create(b, title, body + emailBlock(email), tagged ? logins : [], [tagged ? 'message' : 'announcement', ...(a.kind && a.kind !== 'info' ? [a.kind] : []), ...(email?.to.length ? ['email'] : [])])
 }
 
 export async function notifyEvent(b: Backend, e: LabEvent, members: Member[], fromName: string) {
@@ -89,4 +90,11 @@ export async function notifyEvent(b: Backend, e: LabEvent, members: Member[], fr
     `[Open the calendar](${portalLink()}#/calendar)`,
   ].join('\n')
   return create(b, `${e.important ? '⭐ ' : ''}${e.type}: ${e.title} (${e.date})`, body, [], ['calendar'])
+}
+
+/** Email only (no GitHub notification): a closed issue that only triggers the email job */
+export async function sendEmailOnly(b: Backend, email: EmailReq) {
+  const n = await b.createIssue({ title: `Email: ${email.subject}`, body: `Email sent from the ${PORTAL_NAME}.` + emailBlock(email), assignees: [], labels: ['email'] })
+  await b.updateIssue(n, { state: 'closed' }).catch(() => {})
+  return n
 }

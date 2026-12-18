@@ -7,7 +7,7 @@ import { Avatar, Card, Input, PageHeader, ProgressBar } from '../components/ui'
 import { freshness } from './Dashboard'
 
 export default function Team() {
-  const { members, progress, incharge } = useStore()
+  const { members, progress, incharge, visibleTasks } = useStore()
   const [q, setQ] = useState('')
   const match = (s: string) => s.toLowerCase().includes(q.toLowerCase())
   const visible = members.filter((m) => m.active && match(m.name + m.role + (progress[m.id]?.profile.researchTitle ?? '')))
@@ -44,7 +44,7 @@ export default function Team() {
                       <div className="text-sm text-slate-500">{m.title}</div>
                     </div>
                     <div className="text-sm text-slate-600">
-                      {incharge.tasks.filter((t) => t.status !== 'done').length} open tasks · {incharge.projects.filter((p) => p.status === 'active').length} ongoing projects
+                      {visibleTasks.filter((t) => t.status !== 'done').length ? `${visibleTasks.filter((t) => t.status !== 'done').length} open tasks · ` : ''}{incharge.projects.filter((p) => p.status === 'active').length} ongoing projects
                     </div>
                   </Card>
                 </Link>
@@ -54,7 +54,7 @@ export default function Team() {
                 {ms.map((m) => {
                   const p = progress[m.id]
                   const c = completion(p)
-                  const myTasks = incharge.tasks.filter((t) => t.assignees.includes(m.id) && t.status !== 'done').length
+                  const myTasks = visibleTasks.filter((t) => t.assignees.includes(m.id) && t.status !== 'done').length
                   return (
                     <Link key={m.id} to={`/team/${m.id}`}>
                       <Card className="h-full p-5 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-200">

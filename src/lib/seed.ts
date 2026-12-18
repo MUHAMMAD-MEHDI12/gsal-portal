@@ -119,7 +119,7 @@ export function demoSeed(): Record<string, unknown> {
     publications: [
       { id: 'pb1', citation: 'GSAL team. Urban heat island trends in Lahore (working title).', status: 'drafting', authors: ['syeda-sadia-bano-bukhari'] },
     ],
-    settings: { driveFolderUrl: 'https://drive.google.com/drive/folders/sample-folder-id' },
+    settings: { driveFolderUrl: 'https://drive.google.com/drive/folders/sample-folder-id', emailEnabled: true, emailFrom: 'gsal.lab@gmail.com' },
     notes: '',
   } satisfies InchargeFile
   seed['datasets/index.json'] = {

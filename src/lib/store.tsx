@@ -20,6 +20,8 @@ interface Store {
   progress: Record<string, ProgressFile>
   incharge: InchargeFile
   datasets: DatasetsFile
+  /** Tasks this person may see: their own, or all for the admin */
+  visibleTasks: InchargeFile['tasks']
   backend: Backend | null
   toasts: Toast[]
   signIn(token: string, remember: boolean): Promise<void>
@@ -199,8 +201,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [backend, loadAll])
 
+  const visibleTasks = useMemo(
+    () => incharge.tasks.filter((t) => !!session && (session.isAdmin || (!!session.member && t.assignees.includes(session.member.id)))),
+    [incharge.tasks, session],
+  )
+
   const value = useMemo<Store>(
     () => ({
+      visibleTasks,
       session,
       loading,
       members: membersFile.members,
@@ -221,7 +229,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       saveMembers,
       notify,
     }),
-    [session, loading, membersFile, progress, incharge, datasets, backend, toasts, signIn, signInDemo, signOut, refresh, canEdit, saveProgress, saveIncharge, saveDatasets, saveMembers, notify],
+    [session, loading, membersFile, progress, incharge, visibleTasks, datasets, backend, toasts, signIn, signInDemo, signOut, refresh, canEdit, saveProgress, saveIncharge, saveDatasets, saveMembers, notify],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

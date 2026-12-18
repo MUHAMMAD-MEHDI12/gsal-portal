@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom'
 import { useState } from 'react'
-import { CheckCircle2, ExternalLink, HardDrive, Plus } from 'lucide-react'
+import { CheckCircle2, ExternalLink, HardDrive, Mail, Plus } from 'lucide-react'
+import { sendEmailOnly } from '../lib/notify'
 import { driveFolderId } from '../lib/drive'
 import { DATA_OWNER, DATA_REPO, GROUPS, ROLES } from '../lib/config'
 import { useStore } from '../lib/store'
@@ -32,6 +33,7 @@ export default function Manage() {
         subtitle="Add or remove members, set their role and group, and link their GitHub username so they can sign in."
         action={<Button icon={<Plus className="size-4" />} onClick={() => ed.setItem({ id: '', name: '', role: 'Graduate Research Assistant', group: 'team', githubUsername: '', active: true })}>Add member</Button>}
       />
+      <EmailSetup />
       <DriveSetup />
       <Card className="mb-5 bg-brand-50 p-4 text-sm text-slate-700">
         <b>Two steps to give someone access:</b> (1) add them here with their GitHub username, and (2) add them as a collaborator on the private data repository{' '}
@@ -179,6 +181,94 @@ function DriveSetup() {
       {!valid && <p className="mt-2 text-sm text-red-600">That doesn't look like a Google Drive folder link. It should contain /folders/.</p>}
       <p className="mt-3 text-sm text-slate-500">
         It then appears in everyone's menu, on the dashboard and on the Datasets page. Each project can also have its own Drive folder. Files stay in Google Drive, with Drive's own sharing.
+      </p>
+    </Card>
+  )
+}
+
+/** Automatic email: Gmail app password stored as a secret in the private data repo (never in the browser) */
+function EmailSetup() {
+  const { incharge, saveIncharge, session, backend, notify } = useStore()
+  const st = incharge.settings ?? {}
+  const [from, setFrom] = useState(st.emailFrom ?? '')
+  const [busy, setBusy] = useState(false)
+  const secretsUrl = `https://github.com/${DATA_OWNER}/${DATA_REPO}/settings/secrets/actions`
+  const myEmail = session?.member?.email
+  const save = async (enabled: boolean) => {
+    setBusy(true)
+    await saveIncharge((f) => ({ ...f, settings: { ...f.settings, emailEnabled: enabled, emailFrom: from || undefined } }), enabled ? 'Turn on automatic email' : 'Turn off automatic email').catch(() => {})
+    setBusy(false)
+  }
+  const test = async () => {
+    if (!backend || !myEmail) return
+    setBusy(true)
+    try {
+      if (session?.mode === 'demo') notify(`Demo: a test email would go to ${myEmail}`)
+      else {
+        const n = await sendEmailOnly(backend, { to: [myEmail], subject: '[GSAL] Test email', body: 'This is a test from the GSAL Progress Dashboard. Automatic email works.', fromName: 'GSAL Progress Dashboard' })
+        notify(`Test email sent to ${myEmail}. It arrives in about a minute. If it doesn't, open issue #${n} in ${DATA_REPO} to see why.`)
+      }
+    } catch {
+      notify("Couldn't start the test. Your token needs 'Issues: Read and write' permission.", 'err')
+    }
+    setBusy(false)
+  }
+  return (
+    <Card className="mb-6 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+          <Mail className="size-5 text-red-500" /> Automatic email
+        </h2>
+        {st.emailEnabled && (
+          <span className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700">
+            <CheckCircle2 className="size-4" /> On{st.emailFrom ? ` · sent from ${st.emailFrom}` : ''}
+          </span>
+        )}
+      </div>
+      <p className="mt-1 text-slate-600">When Sir tags someone or assigns a task and ticks "Email", it is emailed to them automatically. One-time setup:</p>
+      <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-slate-600">
+        <li>
+          Choose the Gmail account the emails should come from (Sir's, or a lab Gmail). It needs{' '}
+          <a href="https://myaccount.google.com/signinoptions/twosv" target="_blank" rel="noreferrer" className="font-medium text-brand-600 hover:underline">
+            2-Step Verification
+          </a>{' '}
+          turned on.
+        </li>
+        <li>
+          Open{' '}
+          <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer" className="font-medium text-brand-600 hover:underline">
+            Google App passwords
+          </a>
+          , create one named <b>GSAL Dashboard</b> and copy the 16-letter password.
+        </li>
+        <li>
+          Open{' '}
+          <a href={secretsUrl} target="_blank" rel="noreferrer" className="font-medium text-brand-600 hover:underline">
+            {DATA_REPO} → Secrets → Actions
+          </a>{' '}
+          and add two <b>New repository secrets</b>: <code className="rounded bg-slate-100 px-1">MAIL_USERNAME</code> = the Gmail address, and <code className="rounded bg-slate-100 px-1">MAIL_PASSWORD</code> = the app password.
+        </li>
+        <li>Type the Gmail address below, click <b>Turn on</b>, then <b>Send me a test</b>.</li>
+      </ol>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Input className="min-w-64 flex-1" type="email" value={from} onChange={(e) => setFrom(e.target.value.trim())} placeholder="lab.gmail.address@gmail.com" />
+        {st.emailEnabled ? (
+          <>
+            <Button variant="secondary" busy={busy} disabled={!myEmail} onClick={test}>
+              Send me a test
+            </Button>
+            <Button variant="danger" onClick={() => save(false)}>
+              Turn off
+            </Button>
+          </>
+        ) : (
+          <Button busy={busy} disabled={!from} onClick={() => save(true)}>
+            Turn on
+          </Button>
+        )}
+      </div>
+      <p className="mt-3 text-sm text-slate-500">
+        The password stays in GitHub's encrypted Secrets and never reaches anyone's browser. Emails go only to the addresses saved for lab members, only Sir and the admin can send them, and replies go to Sir's email. Gmail allows about 500 emails a day.
       </p>
     </Card>
   )

@@ -39,14 +39,14 @@ function Box({ title, icon, to, children, className }: { title: string; icon: Re
 }
 
 export default function Dashboard() {
-  const { session, members, progress, incharge } = useStore()
+  const { session, members, progress, incharge, visibleTasks } = useStore()
   const [adding, setAdding] = useState(false)
   const [tagging, setTagging] = useState(false)
   const [seen, markSeen] = useSeen()
   const me = session?.member
   const admin = !!session?.isAdmin
   const students = members.filter((m) => !m.isIncharge && m.active)
-  const open = incharge.tasks.filter((t) => t.status !== 'done')
+  const open = visibleTasks.filter((t) => t.status !== 'done')
   const overdue = open.filter((t) => t.due && daysUntil(t.due) < 0)
   const myTasks = me ? open.filter((t) => t.assignees.includes(me.id)).sort(sortTasks) : []
   const notices = incharge.announcements.filter((a) => visibleTo(a, session))
@@ -98,6 +98,20 @@ export default function Dashboard() {
                 </a>
               )}
             </div>
+            {/* Key numbers, inside the banner */}
+            <div className="mt-7 grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                { l: me && !admin ? 'My open tasks' : 'Open tasks', v: open.length, to: '/tasks' },
+                { l: 'Overdue', v: overdue.length, to: '/tasks', red: overdue.length > 0 },
+                { l: 'Updated this week', v: `${updatedThisWeek}/${students.length}`, to: '/team' },
+                { l: 'Coming up', v: incharge.events.filter((e) => e.date >= today()).length, to: '/calendar' },
+              ].map((x) => (
+                <Link key={x.l} to={x.to} className={'rounded-xl px-3 py-2.5 ring-1 backdrop-blur-sm transition hover:bg-white/15 ' + (x.red ? 'bg-red-500/25 ring-red-300/50' : 'bg-white/10 ring-white/15')}>
+                  <div className="text-2xl leading-none font-bold">{x.v}</div>
+                  <div className="mt-1 text-xs text-slate-300">{x.l}</div>
+                </Link>
+              ))}
+            </div>
           </div>
           <Globe className="mx-auto -my-6 hidden w-full max-w-[380px] lg:block" />
         </div>
@@ -128,23 +142,6 @@ export default function Dashboard() {
           </div>
         </div>
       ))}
-
-      {/* Key numbers */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[
-          { l: me && !admin ? 'My open tasks' : 'Open tasks', v: me && !admin ? myTasks.length : open.length, to: '/tasks' },
-          { l: 'Overdue tasks', v: overdue.length, to: '/tasks', red: overdue.length > 0 },
-          { l: 'Updated this week', v: `${updatedThisWeek}/${students.length}`, to: '/team' },
-          { l: 'Coming up', v: incharge.events.filter((e) => e.date >= today()).length, to: '/calendar' },
-        ].map((s) => (
-          <Link key={s.l} to={s.to}>
-            <Card className={'p-5 transition hover:ring-brand-300 ' + (s.red ? 'bg-red-50 ring-red-200' : '')}>
-              <div className="text-sm text-slate-500">{s.l}</div>
-              <div className={'mt-1 text-3xl font-bold ' + (s.red ? 'text-red-600' : 'text-slate-900')}>{s.v}</div>
-            </Card>
-          </Link>
-        ))}
-      </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Box title={me && !admin ? 'My tasks' : 'Tasks needing attention'} icon={<ListTodo className="size-5" />} to="/tasks" className="lg:col-span-2">

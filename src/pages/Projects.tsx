@@ -18,7 +18,7 @@ const statusTone: Record<ProjectStatus, 'blue' | 'green' | 'amber' | 'violet'> =
 const statusLabel: Record<ProjectStatus, string> = { active: 'Ongoing', completed: 'Completed', 'on-hold': 'On hold', proposed: 'Proposed' }
 
 export default function Projects() {
-  const { incharge, saveIncharge, session, progress, members } = useStore()
+  const { incharge, saveIncharge, session, progress, members, visibleTasks } = useStore()
   const canManage = useCanManage()
   const confirm = useConfirm()
   const ed = useEditor<LabProject>()
@@ -67,7 +67,7 @@ export default function Projects() {
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {list.map((p) => {
             const ups = updatesFor(p.id)
-            const tasks = incharge.tasks.filter((t) => t.projectId === p.id && t.status !== 'done').length
+            const tasks = visibleTasks.filter((t) => t.projectId === p.id && t.status !== 'done').length
             return (
               <button key={p.id} onClick={() => setOpenId(p.id)} className="text-left">
                 <Card className="flex h-full flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-200">

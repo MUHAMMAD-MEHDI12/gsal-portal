@@ -6,6 +6,8 @@ import { daysUntil, fmtDate, today, uid, useStore } from '../lib/store'
 import type { LabTask, Priority } from '../lib/types'
 import { Badge, Button, Card, Empty, Field, Input, Modal, OwnerActions, PageHeader, PriorityBadge, Select, Textarea, cx, useConfirm } from '../components/ui'
 import { MemberPicker, Names, People, useEditor } from '../components/people'
+import { DeliveryOptions } from '../components/QuickMessage'
+import { useDeliver } from '../components/useDeliver'
 
 export function DueLabel({ due, done }: { due?: string; done?: boolean }) {
   if (!due) return <span className="text-slate-400">No deadline</span>
@@ -65,30 +67,31 @@ export function TaskRow({ t, onEdit, onDelete }: { t: LabTask; onEdit?(): void; 
 }
 
 export default function Tasks() {
-  const { incharge, saveIncharge, session, members, backend, notify } = useStore()
+  const { incharge, saveIncharge, session, members, backend, notify, visibleTasks } = useStore()
   const confirm = useConfirm()
-  const ed = useEditor<LabTask & { notifyGh?: boolean }>()
+  const ed = useEditor<LabTask & { notifyGh?: boolean; mail?: boolean }>()
+  const { deliver } = useDeliver()
   const admin = !!session?.isAdmin
   const meId = session?.member?.id
   const [filter, setFilter] = useState<'mine' | 'open' | 'done'>(admin || !meId ? 'open' : 'mine')
 
-  const list = incharge.tasks
+  const list = visibleTasks
     .filter((t) => (filter === 'done' ? t.status === 'done' : t.status !== 'done'))
     .filter((t) => filter !== 'mine' || (meId && t.assignees.includes(meId)))
     .sort(sortTasks)
 
-  const save = (t: LabTask & { notifyGh?: boolean }) =>
+  const save = (t: LabTask & { notifyGh?: boolean; mail?: boolean }) =>
     ed.run(async () => {
-      const { notifyGh, ...task } = t
-      const fromName = session?.member?.name ?? session?.login ?? 'Admin'
-      if (notifyGh && backend && session?.mode === 'github') {
-        try {
-          task.issueNumber = await notifyTask(backend, task, members, fromName)
-        } catch {
-          notify("Task saved, but GitHub notification failed. Your token needs 'Issues: Read and write' permission.", 'err')
-        }
-      } else if (notifyGh && session?.mode === 'demo') task.issueNumber = await backend!.createIssue({ title: '', body: '', assignees: [], labels: [] })
-      await saveIncharge((f) => ({ ...f, tasks: f.tasks.some((x) => x.id === task.id) ? f.tasks.map((x) => (x.id === task.id ? task : x)) : [task, ...f.tasks] }), `Task: ${task.title}`)
+      const { notifyGh, mail, ...task } = t
+      const isNew = !incharge.tasks.some((x) => x.id === task.id)
+      if (isNew) {
+        const n = await deliver({ task }, { github: !!notifyGh, email: !!mail })
+        if (notifyGh) task.issueNumber = n
+      } else if (task.issueNumber && backend && session?.mode === 'github') {
+        // keep the member's GitHub copy up to date
+        notifyTask(backend, task, members, session.member?.name ?? session.login).catch(() => notify("Saved, but GitHub couldn't be updated.", 'err'))
+      }
+      await saveIncharge((f) => ({ ...f, tasks: isNew ? [task, ...f.tasks] : f.tasks.map((x) => (x.id === task.id ? task : x)) }), `Task: ${task.title}`)
     })
 
   const remove = async (t: LabTask) => {
@@ -101,7 +104,7 @@ export default function Tasks() {
     <div>
       <PageHeader
         title="Tasks"
-        subtitle="Work assigned by Sir. Most important and nearest deadlines come first."
+        subtitle={admin ? 'All tasks you have assigned. Most important and nearest deadlines come first.' : 'Tasks Sir assigned to you. Only you and Sir can see them.'}
         action={
           admin && (
             <Button icon={<Plus className="size-4" />} onClick={() => ed.setItem({ id: uid(), title: '', assignees: [], priority: 'normal', status: 'open', createdAt: today(), createdBy: session?.login, notifyGh: true })}>
@@ -111,7 +114,7 @@ export default function Tasks() {
         }
       />
       <div className="mb-4 inline-flex rounded-xl bg-white p-1 ring-1 ring-slate-200">
-        {(meId ? (['mine', 'open', 'done'] as const) : (['open', 'done'] as const)).map((f) => (
+        {(admin ? (meId ? (['mine', 'open', 'done'] as const) : (['open', 'done'] as const)) : (['mine', 'done'] as const)).map((f) => (
           <button key={f} onClick={() => setFilter(f)} className={cx('rounded-lg px-4 py-1.5 font-medium', filter === f ? 'bg-brand-600 text-white' : 'text-slate-600')}>
             {f === 'mine' ? 'My tasks' : f === 'open' ? 'All open' : 'Completed'}
           </button>
@@ -167,12 +170,9 @@ export default function Tasks() {
             <Field label="Assign to">
               <MemberPicker value={ed.item.assignees} onChange={(v) => ed.setItem({ ...ed.item!, assignees: v })} />
             </Field>
-            <label className="flex items-start gap-3 rounded-xl bg-brand-50 p-3 text-sm text-slate-700">
-              <input type="checkbox" className="mt-1" checked={!!ed.item.notifyGh} onChange={(e) => ed.setItem({ ...ed.item!, notifyGh: e.target.checked })} />
-              <span>
-                <b>Notify on GitHub.</b> The members get a GitHub notification and email for this task. Leave this ticked when you change a task, so their GitHub copy stays up to date.
-              </span>
-            </label>
+            {!incharge.tasks.some((x) => x.id === ed.item!.id) && (
+              <DeliveryOptions github={!!ed.item.notifyGh} setGithub={(v) => ed.setItem({ ...ed.item!, notifyGh: v })} email={!!ed.item.mail} setEmail={(v) => ed.setItem({ ...ed.item!, mail: v })} />
+            )}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => ed.setItem(null)}>
                 Cancel
