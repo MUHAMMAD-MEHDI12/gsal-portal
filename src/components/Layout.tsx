@@ -22,7 +22,7 @@ export function Brand({ dark, compact }: { dark?: boolean; compact?: boolean }) 
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { session, signOut, refresh, loading, toasts, incharge, visibleTasks } = useStore()
+  const { session, signOut, refresh, loading, toasts, incharge, visibleTasks, adminMode, setAdminMode } = useStore()
   const [open, setOpen] = useState(false)
   const [adding, setAdding] = useState(false)
   const loc = useLocation()
@@ -160,6 +160,14 @@ export default function Layout({ children }: { children: ReactNode }) {
           </div>
         )}
 
+        {adminMode && session?.isAdmin && !me?.isIncharge && (
+          <div className="flex flex-wrap items-center gap-3 border-b border-amber-200 bg-amber-50 px-6 py-2.5 text-amber-900">
+            <FlaskConical className="size-5" /> <b>Admin mode (testing) is on.</b> You have Sir's tools in this browser.
+            <button onClick={() => setAdminMode(false)} className="ml-auto rounded-lg bg-white px-3 py-1 text-sm font-semibold ring-1 ring-amber-300 hover:bg-amber-100">
+              Turn off
+            </button>
+          </div>
+        )}
         {session && !me && session.mode === 'github' && (
           <div className="border-b border-amber-200 bg-amber-50 px-6 py-3 text-amber-900">
             You're signed in as <b>{session.login}</b>, but this GitHub account isn't linked to a lab member yet. Ask the admin to add your GitHub username in <i>Manage members</i>.

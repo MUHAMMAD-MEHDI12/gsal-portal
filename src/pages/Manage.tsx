@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router-dom'
 import { useState } from 'react'
-import { CheckCircle2, ExternalLink, HardDrive, Mail, Plus } from 'lucide-react'
+import { CheckCircle2, ExternalLink, FlaskConical, HardDrive, Mail, Plus } from 'lucide-react'
 import { sendEmailOnly } from '../lib/notify'
 import { driveFolderId } from '../lib/drive'
 import { DATA_OWNER, DATA_REPO, GROUPS, ROLES } from '../lib/config'
@@ -33,6 +33,7 @@ export default function Manage() {
         subtitle="Add or remove members, set their role and group, and link their GitHub username so they can sign in."
         action={<Button icon={<Plus className="size-4" />} onClick={() => ed.setItem({ id: '', name: '', role: 'Graduate Research Assistant', group: 'team', githubUsername: '', active: true })}>Add member</Button>}
       />
+      <TestMode />
       <EmailSetup />
       <DriveSetup />
       <Card className="mb-5 bg-brand-50 p-4 text-sm text-slate-700">
@@ -270,6 +271,26 @@ function EmailSetup() {
       <p className="mt-3 text-sm text-slate-500">
         The password stays in GitHub's encrypted Secrets and never reaches anyone's browser. Emails go only to the addresses saved for lab members, only Sir and the admin can send them, and replies go to Sir's email. Gmail allows about 500 emails a day.
       </p>
+    </Card>
+  )
+}
+
+/** Repo owner (a student) can switch on Sir's tools in this browser only, to test tagging and email */
+function TestMode() {
+  const { session, adminMode, setAdminMode } = useStore()
+  if (!session || session.member?.isIncharge || !session.member) return null
+  return (
+    <Card className="mb-6 p-5">
+      <div className="flex flex-wrap items-center gap-4">
+        <FlaskConical className="size-6 text-amber-600" />
+        <div className="min-w-0 flex-1">
+          <div className="text-lg font-semibold text-slate-900">Admin mode, for testing</div>
+          <p className="text-slate-600">Gives you Sir's tools (Tag members, Announce, Assign task) in this browser only, so you can test mentions and email. While it's on you also see everyone's tasks. Turn it off when you're done.</p>
+        </div>
+        <Button variant={adminMode ? 'danger' : 'primary'} onClick={() => setAdminMode(!adminMode)}>
+          {adminMode ? 'Turn off' : 'Turn on'}
+        </Button>
+      </div>
     </Card>
   )
 }

@@ -69,9 +69,9 @@ export default function Dashboard() {
   return (
     <div>
       {/* Front banner */}
-      <section className="relative flex min-h-[calc(100vh-8rem)] items-center overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-brand-900 text-white shadow-lg">
+      <section className="relative flex min-h-[calc(100vh-8rem)] items-start overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-brand-900 text-white shadow-lg">
         <ContourBg />
-        <div className="relative grid w-full min-w-0 grid-cols-1 items-center gap-6 px-5 py-8 sm:px-12 sm:py-10 lg:grid-cols-[1.25fr_1fr] lg:py-14">
+        <div className="relative grid w-full min-w-0 grid-cols-1 items-start gap-6 px-5 py-8 sm:px-12 sm:py-12 lg:grid-cols-[1.25fr_1fr] lg:py-16">
           <div className="min-w-0">
             <p className="text-sm font-semibold tracking-wide text-brand-200">
               {LAB.name} ({LAB.short}) · {LAB.institute}
@@ -133,7 +133,7 @@ export default function Dashboard() {
               </div>
             )}
           </div>
-          <Globe className="order-first mx-auto w-full max-w-[260px] sm:max-w-[340px] lg:order-none lg:max-w-[520px]" />
+          <Globe className="order-first mx-auto w-full max-w-[260px] self-center sm:max-w-[340px] lg:order-none lg:mt-8 lg:max-w-[480px]" />
         </div>
       </section>
       {adding && me && <UpdateForm memberId={me.id} initial={blankUpdate()} onClose={() => setAdding(false)} />}

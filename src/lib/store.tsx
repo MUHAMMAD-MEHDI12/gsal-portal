@@ -27,6 +27,9 @@ interface Store {
   signIn(token: string, remember: boolean): Promise<void>
   signInDemo(asMember?: boolean): Promise<void>
   signOut(): void
+  /** Repo owner only: act as lab admin in this browser, to test tagging and email */
+  adminMode: boolean
+  setAdminMode(on: boolean): void
   refresh(): Promise<void>
   canEdit(memberId: string): boolean
   saveProgress(memberId: string, mutate: (p: ProgressFile) => ProgressFile, msg: string): Promise<void>
@@ -52,6 +55,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [incharge, setIncharge] = useState<InchargeFile>(EMPTY_INCHARGE)
   const [datasets, setDatasets] = useState<DatasetsFile>(EMPTY_DATASETS)
   const [toasts, setToasts] = useState<Toast[]>([])
+  const [adminMode, setAdminModeState] = useState(() => {
+    try {
+      return localStorage.getItem('gsal.adminMode') === '1'
+    } catch {
+      return false
+    }
+  })
+  const setAdminMode = useCallback((on: boolean) => {
+    setAdminModeState(on)
+    try {
+      if (on) localStorage.setItem('gsal.adminMode', '1')
+      else localStorage.removeItem('gsal.adminMode')
+    } catch {
+      /* ignore */
+    }
+  }, [])
   const toastId = useRef(0)
 
   const notify = useCallback((text: string, kind: 'ok' | 'err' = 'ok') => {
@@ -141,8 +160,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [signIn, signOut])
 
   const canEdit = useCallback(
-    (memberId: string) => !!session && (session.isAdmin || session.member?.id === memberId),
-    [session],
+    (memberId: string) => !!session && (session.isAdmin || (session.canSetup && adminMode) || session.member?.id === memberId),
+    [session, adminMode],
   )
 
   const guard = useCallback(
@@ -204,15 +223,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [backend, loadAll])
 
+  const effective = useMemo<Session | null>(() => (session && session.canSetup && !session.isAdmin && adminMode ? { ...session, isAdmin: true } : session), [session, adminMode])
+
   const visibleTasks = useMemo(
-    () => incharge.tasks.filter((t) => !!session && (session.isAdmin || (!!session.member && t.assignees.includes(session.member.id)))),
-    [incharge.tasks, session],
+    () => incharge.tasks.filter((t) => !!effective && (effective.isAdmin || (!!effective.member && t.assignees.includes(effective.member.id)))),
+    [incharge.tasks, effective],
   )
 
   const value = useMemo<Store>(
     () => ({
       visibleTasks,
-      session,
+      session: effective,
+      adminMode,
+      setAdminMode,
       loading,
       members: membersFile.members,
       membersFile,
@@ -232,7 +255,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       saveMembers,
       notify,
     }),
-    [session, loading, membersFile, progress, incharge, visibleTasks, datasets, backend, toasts, signIn, signInDemo, signOut, refresh, canEdit, saveProgress, saveIncharge, saveDatasets, saveMembers, notify],
+    [effective, adminMode, setAdminMode, session, loading, membersFile, progress, incharge, visibleTasks, datasets, backend, toasts, signIn, signInDemo, signOut, refresh, canEdit, saveProgress, saveIncharge, saveDatasets, saveMembers, notify],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
