@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import './index.css'
 import { StoreProvider, useStore } from './lib/store'
@@ -19,10 +19,12 @@ import Publications from './pages/Publications'
 import Manage from './pages/Manage'
 import Achievements from './pages/Achievements'
 import Datasets from './pages/Datasets'
+import Newsletter from './pages/Newsletter'
 import { ConfirmProvider } from './components/ui'
 
 function App() {
   const { session, loading } = useStore()
+  const loc = useLocation()
   if (!session && loading)
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-gradient-to-br from-navy-900 via-navy-800 to-brand-900 px-6">
@@ -33,6 +35,8 @@ function App() {
       </div>
     )
   if (!session) return <Login />
+  // The newsletter is a clean, printable page of its own (no sidebar)
+  if (loc.pathname === '/newsletter') return session.isAdmin ? <Newsletter /> : <Navigate to="/" replace />
   return (
     <Layout>
       <Routes>

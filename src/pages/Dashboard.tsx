@@ -11,6 +11,7 @@ import { scopeIcon } from './Projects'
 import { NoticeCard, useSeen, visibleTo } from './Announcements'
 import { ContourBg } from '../components/HeroArt'
 import Globe from '../components/Globe'
+import { AskBox } from '../components/AskBox'
 import { InLabChip } from '../components/InLab'
 import { usePresence } from '../lib/presence'
 import QuickMessage from '../components/QuickMessage'
@@ -71,61 +72,63 @@ export default function Dashboard() {
   return (
     <div>
       {/* Front banner */}
-      <section className="relative flex min-h-[calc(100vh-8rem)] items-start overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-brand-900 text-white shadow-lg">
+      <section className="relative flex min-h-[calc(100dvh-8rem)] items-start overflow-hidden rounded-3xl lg:min-h-[calc(100dvh-8rem)] lg:items-center bg-gradient-to-br from-navy-900 via-navy-800 to-brand-900 text-white shadow-lg">
         <ContourBg />
-        <div className="relative grid w-full min-w-0 grid-cols-1 items-start gap-6 px-5 py-8 sm:px-12 sm:py-12 lg:grid-cols-[1.1fr_1fr] lg:py-16">
+        <div className="relative grid w-full min-w-0 grid-cols-1 items-start gap-6 px-5 py-8 sm:px-12 sm:py-12 lg:px-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-8 lg:py-[3vh]">
           <div className="min-w-0">
-            <p className="text-sm font-semibold tracking-wide text-brand-200">
+            <p className="text-sm font-semibold tracking-wide text-brand-200 lg:text-[clamp(0.75rem,1.9vh,0.9rem)]">
               {LAB.name} ({LAB.short}) · {LAB.institute}
             </p>
-            <h1 className="mt-3 text-[1.7rem] leading-tight font-extrabold sm:text-5xl">Research progress, tasks and deadlines of the lab, in one place</h1>
-            <p className="mt-3 text-slate-300">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-            <div className="mt-6 flex flex-wrap gap-2">
+            <h1 className="mt-3 text-[1.7rem] leading-tight font-extrabold sm:text-5xl lg:mt-[1.5vh] lg:text-[clamp(1.5rem,4.6vh,3.1rem)]">Research progress, tasks and deadlines of the lab, in one place</h1>
+            <p className="mt-3 text-slate-300 lg:mt-[0.8vh]">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+            {admin && (
+              <div className="mt-5 lg:mt-[2.5vh]">
+                <AskBox />
+              </div>
+            )}
+            <div className="mt-6 flex flex-wrap gap-2 lg:mt-[2vh] lg:gap-1.5">
               {me && !me.isIncharge && (
-                <button onClick={() => setAdding(true)} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold text-navy-900 shadow hover:bg-brand-50">
+                <button onClick={() => setAdding(true)} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold lg:px-3 lg:py-1.5 lg:text-sm text-navy-900 shadow hover:bg-brand-50">
                   <Plus className="size-5" /> Add my update
                 </button>
               )}
               {admin && (
                 <>
-                  <button onClick={() => setTagging(true)} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold text-navy-900 shadow hover:bg-brand-50">
+                  <button onClick={() => setTagging(true)} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold lg:px-3 lg:py-1.5 lg:text-sm text-navy-900 shadow hover:bg-brand-50">
                     <AtSign className="size-5" /> Tag members
                   </button>
-                  <Link to="/announcements" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 font-semibold text-white ring-1 ring-white/25 hover:bg-white/20">
+                  <Link to="/announcements" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 font-semibold lg:px-3 lg:py-1.5 lg:text-sm text-white ring-1 ring-white/25 hover:bg-white/20">
                     <Megaphone className="size-5" /> Announce
                   </Link>
-                  <Link to="/calendar" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 font-semibold text-white ring-1 ring-white/25 hover:bg-white/20">
+                  <Link to="/calendar" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 font-semibold lg:px-3 lg:py-1.5 lg:text-sm text-white ring-1 ring-white/25 hover:bg-white/20">
                     <CalendarDays className="size-5" /> Add event
                   </Link>
                 </>
               )}
               {drive && (
-                <a href={drive} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 font-semibold text-white ring-1 ring-white/25 hover:bg-white/20">
+                <a href={drive} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 font-semibold lg:px-3 lg:py-1.5 lg:text-sm text-white ring-1 ring-white/25 hover:bg-white/20">
                   <HardDrive className="size-5" /> Lab Google Drive
                 </a>
               )}
             </div>
             {/* Key numbers, inside the banner */}
-            <div className="mt-7 grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-7 grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4 lg:mt-[2.5vh]">
               {[
                 { l: me && !admin ? 'My open tasks' : 'Open tasks', v: open.length, to: '/tasks' },
                 { l: 'Overdue', v: overdue.length, to: '/tasks', red: overdue.length > 0 },
                 { l: 'Updated this week', v: `${updatedThisWeek}/${students.length}`, to: '/team' },
                 { l: 'Coming up', v: incharge.events.filter((e) => e.date >= today()).length, to: '/calendar' },
               ].map((x) => (
-                <Link key={x.l} to={x.to} className={'rounded-xl px-3 py-2.5 ring-1 backdrop-blur-sm transition hover:bg-white/15 ' + (x.red ? 'bg-red-500/25 ring-red-300/50' : 'bg-white/10 ring-white/15')}>
-                  <div className="text-2xl leading-none font-bold">{x.v}</div>
-                  <div className="mt-1 text-xs text-slate-300">{x.l}</div>
+                <Link key={x.l} to={x.to} className={'rounded-xl px-3 py-2.5 lg:py-2 ring-1 backdrop-blur-sm transition hover:bg-white/15 ' + (x.red ? 'bg-red-500/25 ring-red-300/50' : 'bg-white/10 ring-white/15')}>
+                  <div className="text-2xl leading-none font-bold lg:text-[clamp(1.2rem,3.4vh,1.5rem)]">{x.v}</div>
+                  <div className="mt-1 text-xs whitespace-nowrap text-slate-300">{x.l}</div>
                 </Link>
               ))}
             </div>
-            <div className="mt-5">
+            {/* Lab presence and alerts as compact pills on one row, so the first screen stays clean */}
+            <div className="mt-5 flex flex-wrap items-center gap-2 lg:mt-[2vh]">
               <InLabChip />
-            </div>
-            {/* Alerts as compact pills, so the first screen stays clean */}
-            {(forMe.length > 0 || important.length > 0) && (
-              <div className="mt-6 flex flex-wrap gap-2">
-                {forMe.length > 0 && (
+              {forMe.length > 0 && (
                   <Link to="/overview" className="inline-flex items-center gap-2 rounded-full bg-red-500 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-red-600">
                     <AtSign className="size-4" /> {forMe.length} new message{forMe.length === 1 ? '' : 's'} for you from Sir
                   </Link>
@@ -135,10 +138,9 @@ export default function Dashboard() {
                     <AlertTriangle className="size-4 shrink-0" /> <span className="truncate">Important: {a.title}</span>
                   </Link>
                 ))}
-              </div>
-            )}
+            </div>
           </div>
-          <Globe className="order-first mx-auto w-full max-w-[300px] self-center sm:max-w-[420px] lg:order-none lg:mt-2 lg:max-w-[600px]" />
+          <Globe className="order-first mx-auto w-full max-w-[300px] self-center sm:max-w-[420px] lg:order-none lg:w-[min(44vh,30vw,560px)] lg:max-w-none" />
         </div>
       </section>
       {adding && me && <UpdateForm memberId={me.id} initial={blankUpdate()} onClose={() => setAdding(false)} />}
