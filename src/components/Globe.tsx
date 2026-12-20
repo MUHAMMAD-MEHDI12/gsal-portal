@@ -11,6 +11,7 @@ const LAHORE = { lat: 31.55, lon: 74.34 }
 
 export default function Globe({ className }: { className?: string }) {
   const host = useRef<HTMLDivElement>(null)
+  const tip = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -19,7 +20,7 @@ export default function Globe({ className }: { className?: string }) {
     ;(async () => {
       // let the page paint first (the quick globe below shows meanwhile), then load 3D
       await new Promise((r) => ('requestIdleCallback' in window ? (window as unknown as { requestIdleCallback(f: () => void, o: object): void }).requestIdleCallback(() => r(null), { timeout: 800 }) : setTimeout(r, 150)))
-      const THREE = await import('three')
+      const [THREE, geo] = await Promise.all([import('three'), import('../lib/countries')])
       const el = host.current
       if (!el || disposed) return
       let renderer: InstanceType<typeof THREE.WebGLRenderer>
@@ -89,22 +90,93 @@ export default function Globe({ className }: { className?: string }) {
 
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       let dragging = false
+      let moved = 0
       let lastX = 0
       let spin = 0
+      let hovering = false
+
+      // ---- hover: name and outline of the country under the cursor ----
+      const ray = new THREE.Raycaster()
+      const ndc = new THREE.Vector2()
+      let outline: InstanceType<typeof THREE.LineSegments> | null = null
+      let shown: string | undefined
+      const toVec = (lon: number, lat: number, r = 1.004) => {
+        const ph = THREE.MathUtils.degToRad(90 - lat)
+        const th = THREE.MathUtils.degToRad(lon + 180)
+        return new THREE.Vector3(-Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)).multiplyScalar(r)
+      }
+      const outlineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 })
+      const setOutline = (c?: { polygons: [number, number][][][] }) => {
+        if (outline) {
+          earth.remove(outline)
+          outline.geometry.dispose()
+          outline = null
+        }
+        if (!c) return
+        const pts: InstanceType<typeof THREE.Vector3>[] = []
+        for (const poly of c.polygons)
+          for (const ringPts of poly)
+            for (let i = 0; i < ringPts.length - 1; i++) pts.push(toVec(...ringPts[i]), toVec(...ringPts[i + 1]))
+        outline = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), outlineMat)
+        earth.add(outline)
+      }
+      const hideTip = () => {
+        if (tip.current) tip.current.style.opacity = '0'
+        if (shown !== undefined) setOutline()
+        shown = undefined
+      }
+      const pick = (e: PointerEvent) => {
+        const r = renderer.domElement.getBoundingClientRect()
+        ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+        ray.setFromCamera(ndc, camera)
+        const hit = ray.intersectObject(earth, false)[0]
+        if (!hit) return hideTip()
+        const v = earth.worldToLocal(hit.point.clone()).normalize()
+        const lat = 90 - THREE.MathUtils.radToDeg(Math.acos(Math.max(-1, Math.min(1, v.y))))
+        let lon = THREE.MathUtils.radToDeg(Math.atan2(v.z, -v.x)) - 180
+        if (lon < -180) lon += 360
+        const c = geo.countryAt(lon, lat)
+        if (!c) return hideTip()
+        if (c.name !== shown) {
+          shown = c.name
+          setOutline(c)
+        }
+        const t = tip.current
+        if (t) {
+          t.textContent = c.name
+          t.style.left = `${e.clientX - r.left}px`
+          t.style.top = `${e.clientY - r.top}px`
+          t.style.opacity = '1'
+        }
+      }
+
       const down = (e: PointerEvent) => {
         dragging = true
+        moved = 0
         lastX = e.clientX
         renderer.domElement.setPointerCapture(e.pointerId)
+        pick(e) // a tap on a phone shows the name too
       }
       const move = (e: PointerEvent) => {
-        if (!dragging) return
+        if (!dragging) {
+          hovering = true
+          pick(e)
+          return
+        }
         spin = (e.clientX - lastX) * 0.006
         earth.rotation.y += spin
+        moved += Math.abs(e.clientX - lastX)
         lastX = e.clientX
+        if (moved > 4) hideTip()
       }
       const up = () => (dragging = false)
+      const leave = () => {
+        hovering = false
+        hideTip()
+      }
       renderer.domElement.addEventListener('pointerdown', down)
       renderer.domElement.addEventListener('pointermove', move)
+      renderer.domElement.addEventListener('pointerleave', leave)
       window.addEventListener('pointerup', up)
       renderer.domElement.style.cursor = 'grab'
       renderer.domElement.style.touchAction = 'pan-y'
@@ -118,7 +190,7 @@ export default function Globe({ className }: { className?: string }) {
         raf = requestAnimationFrame(tick)
         if (document.hidden) return
         t += 1
-        if (!dragging && !still) {
+        if (!dragging && !still && !hovering) {
           spin *= 0.95
           earth.rotation.y += 0.0016 + spin
         }
@@ -155,6 +227,12 @@ export default function Globe({ className }: { className?: string }) {
           style={{ backgroundImage: `url(${earthSmUrl})` }}
         />
         <div ref={host} className={'absolute inset-0 transition-opacity duration-700 ' + (ready ? 'opacity-100' : 'opacity-0')} />
+        {/* country name on hover */}
+        <div
+          ref={tip}
+          aria-hidden
+          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[140%] rounded-lg bg-white px-3 py-1.5 text-sm font-bold whitespace-nowrap text-slate-900 opacity-0 shadow-lg transition-opacity duration-150"
+        />
       </div>
     </div>
   )
