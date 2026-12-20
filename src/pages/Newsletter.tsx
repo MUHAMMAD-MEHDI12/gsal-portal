@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Pencil, Printer, Check } from 'lucide-react'
-import logo from '../assets/gsal-logo.png'
+import logo from '../assets/gsal-logo-site.png'
 import { GROUPS, LAB } from '../lib/config'
 import { shortName, useStore } from '../lib/store'
 import { currentWork, parsePeriod } from '../lib/ask'
@@ -105,11 +105,11 @@ export default function Newsletter() {
         <header>
           <div className="h-1.5 bg-gradient-to-r from-navy-900 via-brand-700 to-brand-500" />
           <div className="flex items-center gap-5 border-b border-slate-300 py-5">
-            <img src={logo} alt="GSAL logo" className="size-20 shrink-0 rounded-full bg-navy-900 object-contain p-1" />
+            <img src={logo} alt="GeoScape Analytics Lab (GSAL) logo" className="h-28 w-auto shrink-0 object-contain" />
             <div className="min-w-0 flex-1">
               <div className="text-xs font-bold tracking-[0.3em] text-brand-700 uppercase">Newsletter</div>
               <h1 className="text-[2.1rem] leading-tight font-bold text-navy-900" style={serif}>
-                {LAB.name}
+                {LAB.name} ({LAB.short})
               </h1>
               <div className="text-sm text-slate-600">{LAB.institute}</div>
             </div>
