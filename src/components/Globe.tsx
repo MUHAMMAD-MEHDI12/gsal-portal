@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import earthUrl from '../assets/earth.jpg'
 import earthSmUrl from '../assets/earth-sm.jpg'
+import nightUrl from '../assets/earth-night.jpg'
+import nightSmUrl from '../assets/earth-night-sm.jpg'
 
 /**
  * Real rotating Earth (NASA Blue Marble imagery) with a marker on Lahore.
@@ -41,17 +43,35 @@ export default function Globe({ className }: { className?: string }) {
       const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100)
       camera.position.set(0, 0, 4.1)
 
-      const tex = await new THREE.TextureLoader().loadAsync(light ? earthSmUrl : earthUrl)
+      const loader = new THREE.TextureLoader()
+      const [tex, night] = await Promise.all([loader.loadAsync(light ? earthSmUrl : earthUrl), loader.loadAsync(light ? nightSmUrl : nightUrl)])
       if (disposed) return
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.anisotropy = renderer.capabilities.getMaxAnisotropy()
+      for (const t of [tex, night]) {
+        t.colorSpace = THREE.SRGBColorSpace
+        t.anisotropy = renderer.capabilities.getMaxAnisotropy()
+      }
 
       const tilt = new THREE.Group()
       tilt.rotation.z = THREE.MathUtils.degToRad(-23.4) // Earth's axial tilt
       tilt.rotation.x = THREE.MathUtils.degToRad(12)
       scene.add(tilt)
 
-      const earth = new THREE.Mesh(new THREE.SphereGeometry(1, light ? 48 : 96, light ? 48 : 96), new THREE.MeshPhongMaterial({ map: tex, shininess: 12, specular: new THREE.Color(0x223355) }))
+      const earth = new THREE.Mesh(new THREE.SphereGeometry(1, light ? 48 : 96, light ? 48 : 96), new THREE.ShaderMaterial({
+          // Day side lit by the Sun, night side dark with city lights (NASA Black Marble), soft dusk line between
+          uniforms: { dayMap: { value: tex }, nightMap: { value: night }, sunDir: { value: new THREE.Vector3(-1, 0.25, 0.45).normalize() } },
+          vertexShader:
+            'varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+          fragmentShader: `uniform sampler2D dayMap; uniform sampler2D nightMap; uniform vec3 sunDir; varying vec2 vUv; varying vec3 vN;
+            void main(){
+              float d = dot(normalize(vN), sunDir);
+              float day = smoothstep(-0.08, 0.14, d);
+              vec3 dayC = texture2D(dayMap, vUv).rgb * (0.35 + 0.9 * max(d, 0.0));
+              vec3 nightC = texture2D(nightMap, vUv).rgb * 1.15; // dark night with city lights
+              vec3 c = mix(nightC, dayC, day);
+                            gl_FragColor = vec4(c, 1.0);
+              #include <colorspace_fragment>
+            }`,
+        }))
       tilt.add(earth)
 
       // Atmosphere glow
@@ -217,6 +237,7 @@ export default function Globe({ className }: { className?: string }) {
         window.removeEventListener('pointerup', up)
         renderer.dispose()
         tex.dispose()
+        night.dispose()
         renderer.domElement.remove()
       }
     })()
