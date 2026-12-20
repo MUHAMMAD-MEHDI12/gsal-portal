@@ -92,7 +92,9 @@ export default function Globe({ className }: { className?: string }) {
       let dragging = false
       let moved = 0
       let lastX = 0
+      let lastY = 0
       let spin = 0
+      let spinX = 0
       let hovering = false
 
       // ---- hover: name and outline of the country under the cursor ----
@@ -154,6 +156,7 @@ export default function Globe({ className }: { className?: string }) {
         dragging = true
         moved = 0
         lastX = e.clientX
+        lastY = e.clientY
         renderer.domElement.setPointerCapture(e.pointerId)
         pick(e) // a tap on a phone shows the name too
       }
@@ -163,10 +166,14 @@ export default function Globe({ className }: { className?: string }) {
           pick(e)
           return
         }
+        // drag in any direction: left/right turns the Earth, up/down tips it toward you
         spin = (e.clientX - lastX) * 0.006
+        spinX = (e.clientY - lastY) * 0.006
         earth.rotation.y += spin
-        moved += Math.abs(e.clientX - lastX)
+        earth.rotation.x = Math.max(-1.3, Math.min(1.3, earth.rotation.x + spinX))
+        moved += Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY)
         lastX = e.clientX
+        lastY = e.clientY
         if (moved > 4) hideTip()
       }
       const up = () => (dragging = false)
@@ -179,7 +186,7 @@ export default function Globe({ className }: { className?: string }) {
       renderer.domElement.addEventListener('pointerleave', leave)
       window.addEventListener('pointerup', up)
       renderer.domElement.style.cursor = 'grab'
-      renderer.domElement.style.touchAction = 'pan-y'
+      renderer.domElement.style.touchAction = 'none' // let a finger turn the globe any way
 
       const ro = new ResizeObserver(() => renderer.setSize(size(), size()))
       ro.observe(el)
@@ -192,7 +199,9 @@ export default function Globe({ className }: { className?: string }) {
         t += 1
         if (!dragging && !still && !hovering) {
           spin *= 0.95
+          spinX *= 0.9
           earth.rotation.y += 0.0016 + spin
+          earth.rotation.x = Math.max(-1.3, Math.min(1.3, earth.rotation.x + spinX))
         }
         const s = 1 + 0.5 * ((t % 90) / 90)
         ring.scale.setScalar(s)
@@ -231,7 +240,7 @@ export default function Globe({ className }: { className?: string }) {
         <div
           ref={tip}
           aria-hidden
-          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[140%] rounded-lg bg-white px-3 py-1.5 text-sm font-bold whitespace-nowrap text-slate-900 opacity-0 shadow-lg transition-opacity duration-150"
+          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[160%] text-[0.7rem] font-semibold tracking-[0.12em] whitespace-nowrap text-white uppercase opacity-0 transition-opacity duration-150 [text-shadow:0_1px_3px_rgba(0,0,0,0.95),0_0_8px_rgba(0,0,0,0.7)]"
         />
       </div>
     </div>
