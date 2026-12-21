@@ -7,7 +7,7 @@ import { Badge, Modal } from './ui'
 
 /** Sir types a plain request; the dashboard answers from the lab's own data. */
 export function AskBox() {
-  const { members, progress, incharge } = useStore()
+  const { members, progress, incharge, attendance } = useStore()
   const nav = useNavigate()
   const [q, setQ] = useState('')
   const [res, setRes] = useState<{ q: string; a: Answer } | null>(null)
@@ -15,7 +15,7 @@ export function AskBox() {
   const run = (text: string) => {
     const t = text.trim()
     if (!t) return
-    const a = answer(parse(t, members, incharge.projects), { members, progress, incharge })
+    const a = answer(parse(t, members, incharge.projects), { members, progress, incharge, attendance })
     if (a.newsletter) {
       nav(`/newsletter?from=${a.newsletter.from}&to=${a.newsletter.to}`)
       return

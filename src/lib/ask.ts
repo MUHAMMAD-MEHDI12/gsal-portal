@@ -4,10 +4,11 @@
 //   "which projects are in progress and who is on them?"
 // Everything runs in the browser on the lab's own data; nothing is sent anywhere.
 
-import type { InchargeFile, LabProject, LabTask, Member, ProgressFile, ProgressUpdate } from './types'
+import type { AttendanceFile, AttendanceStatus, InchargeFile, LabProject, LabTask, Member, ProgressFile, ProgressUpdate } from './types'
+import { RECORDS_START, STATUS, attendanceRate, compactDates, dayName, fmtDay, isWeekend, openDays, tally } from './attendance'
 import { shortName, today } from './store'
 
-export type Intent = 'newsletter' | 'person' | 'projects' | 'tasks' | 'updates' | 'notUpdated' | 'publications' | 'achievements' | 'events' | 'help'
+export type Intent = 'attendance' | 'dailyLog' | 'newsletter' | 'person' | 'projects' | 'tasks' | 'updates' | 'notUpdated' | 'publications' | 'achievements' | 'events' | 'help'
 
 export interface Period {
   from: string // YYYY-MM-DD
@@ -23,6 +24,8 @@ export interface Parsed {
   /** 'in-progress' | 'completed' | 'overdue' | undefined */
   state?: 'in-progress' | 'completed' | 'overdue'
   projects: LabProject[]
+  /** attendance kinds asked about, e.g. only absences */
+  kinds: AttendanceStatus[] | 'none-only' | undefined
 }
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -62,6 +65,11 @@ export function parsePeriod(q: string, fallbackDays: number): Period {
     return make(from)
   }
   if (/\b(today|aaj)\b/.test(q)) return make(now)
+  if (/\b(yesterday|kal)\b/.test(q)) {
+    const y = new Date(now)
+    y.setDate(y.getDate() - 1)
+    return make(y, y)
+  }
   if (/\b(this week|is hafte)\b/.test(q)) {
     const from = new Date(now)
     from.setDate(from.getDate() - ((from.getDay() + 6) % 7))
@@ -151,8 +159,19 @@ export function parse(raw: string, members: Member[], projects: LabProject[]): P
         ? 'in-progress'
         : undefined
 
+  const ATT = /attend|ha+zi?ri|hazir|haazir|\bpresents?\b|absent|absence|\bleaves?\b|chh?utt?i|\bwfh\b|work from home|ghair|field survey|nahi a+y[ai]|\ba+y[ae]\b|\ba+yi\b|came to (the )?lab|kon a+ya|kaun a+ya/
+  const LOG = /daily (progress|log|notes?|report|work)|rozana|roz ka kaam|what did .+ (do|work on) (on|today|yesterday)|kya kaam kiya|kaam kya kiya/
+  const kinds: AttendanceStatus[] = []
+  if (/absent|absence|ghair|nahi a+y|\babs\b/.test(q)) kinds.push('A')
+  if (/\bleaves?\b|chh?utt?i/.test(q)) kinds.push('L')
+  if (/\bwfh\b|work from home|ghar se/.test(q)) kinds.push('WFH')
+  if (/field/.test(q)) kinds.push('F')
+  if (/\bpresents?\b/.test(q) || (/haa?zir/.test(q) && !/ghair/.test(q)) || (/came|\ba+y[ae]\b|\ba+yi\b/.test(q) && !/nahi|not/.test(q))) kinds.unshift('P')
+
   let intent: Intent
-  if (/news.?letter|bulletin|digest|magazine|lab report|progress report|report of|summary of the lab|lab summary/.test(q)) intent = 'newsletter'
+  if (LOG.test(q)) intent = 'dailyLog'
+  else if (ATT.test(q) && !/news.?letter/.test(q)) intent = 'attendance'
+  else if (/news.?letter|bulletin|digest|magazine|lab report|progress report|report of|summary of the lab|lab summary/.test(q)) intent = 'newsletter'
   else if (/not updat|no update|haven'?t updat|didn'?t updat|inactive|silent|missing update|update nahi/.test(q)) intent = 'notUpdated'
   else if (/publication|paper|article|journal|manuscript/.test(q)) intent = 'publications'
   else if (/achievement|award|prize|diploma|won\b|competition/.test(q)) intent = 'achievements'
@@ -164,8 +183,8 @@ export function parse(raw: string, members: Member[], projects: LabProject[]): P
   else if (/update|progress|work|did|done|completed|ongoing|doing|kya/.test(q)) intent = 'updates'
   else intent = 'help'
 
-  const period = parsePeriod(q, intent === 'newsletter' ? 30 : 30)
-  return { intent, members: ms, period, state, projects: ps }
+  const period = parsePeriod(q, 30)
+  return { intent, members: ms, period, state, projects: ps, kinds: kinds.length ? kinds : undefined }
 }
 
 // ---------- Answers ----------
@@ -191,6 +210,7 @@ export interface Answer {
 }
 
 export interface Data {
+  attendance: Record<string, AttendanceFile>
   members: Member[]
   progress: Record<string, ProgressFile>
   incharge: InchargeFile
@@ -264,6 +284,20 @@ export function answer(parsed: Parsed, data: Data): Answer {
   const { period } = parsed
   const students = data.members.filter((m) => m.active && !m.isIncharge)
   switch (parsed.intent) {
+    case 'attendance':
+      return attendanceAnswer(parsed, data)
+    case 'dailyLog': {
+      const t = today()
+      const p = parsed.period.given ? parsed.period : parsePeriod('last 7 days', 7)
+      const who = parsed.members.length ? parsed.members : students
+      return {
+        title: `Daily progress (${p.from === p.to ? fmtDay(p.from) : p.label})`,
+        sections: who.map((m) => {
+          const tl = tally(data.attendance[m.id], p.from, p.to, t)
+          return { heading: m.name, items: tl.notes.slice().reverse().map((n) => ({ title: n.note, meta: `${dayName(n.date, true)}, ${fmtDay(n.date)}` })), empty: 'No daily progress written.' }
+        }),
+      }
+    }
     case 'newsletter': {
       const p = parsed.period.given ? period : parsePeriod('last 2 months', 60)
       return { title: 'Newsletter ready', summary: `Covering ${p.label}. Open it to read, edit any wording and save it as a PDF.`, sections: [], newsletter: { from: p.from, to: p.to } }
@@ -346,6 +380,10 @@ export function answer(parsed: Parsed, data: Data): Answer {
 }
 
 export const EXAMPLES = [
+  'Mehdi total presents and absents',
+  'Aaj kon kon aaya?',
+  'Iqra ki chuttiyan November',
+  'Daily progress of Nimra this week',
   'Make a newsletter for the last 2 months',
   'What is Mehdi doing right now?',
   'Projects in progress and who is on them',
@@ -353,3 +391,100 @@ export const EXAMPLES = [
   'Who has not updated this week?',
   'What did Iqra complete in December?',
 ]
+
+
+// ---------- Attendance ----------
+
+const timeOf = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '')
+const KIND_TONE: Record<AttendanceStatus, Item['tone']> = { P: 'green', WFH: 'blue', F: 'blue', L: 'amber', A: 'red' }
+
+function attendanceAnswer(parsed: Parsed, data: Data): Answer {
+  const t = today()
+  const open = openDays(data.attendance)
+  const tracked = data.members.filter((m) => m.active && !m.isIncharge && Object.keys(data.attendance[m.id]?.days ?? {}).length)
+  const p = parsed.period
+  const oneDay = p.given && p.from === p.to
+
+  // One day (today / yesterday / a date): who came, at what time
+  if (oneDay) {
+    const d = p.from
+    const rows = tracked.map((m) => ({ m, r: data.attendance[m.id]?.days[d] }))
+    const want = parsed.kinds
+    const list = rows.filter(({ m, r }) => (!parsed.members.length || parsed.members.includes(m)) && (!Array.isArray(want) || (r?.s ? want.includes(r.s) : want.includes('A'))))
+    return {
+      title: `Attendance — ${dayName(d, true)}, ${fmtDay(d)}`,
+      summary: isWeekend(d) ? 'Weekend' : `${rows.filter(({ r }) => r?.s === 'P').length} present · ${rows.filter(({ r }) => r?.s === 'WFH').length} from home · ${rows.filter(({ r }) => r?.s === 'L').length} on leave · ${rows.filter(({ r }) => !r?.s).length} not marked`,
+      sections: [
+        {
+          heading: '',
+          items: list.map(({ m, r }) => ({
+            title: m.name,
+            meta: [r?.at ? `marked at ${timeOf(r.at)}` : undefined, r?.note].filter(Boolean).join(' · ') || undefined,
+            badge: r?.s ? STATUS[r.s].label : 'Not marked',
+            tone: r?.s ? KIND_TONE[r.s] : 'slate',
+          })),
+          empty: 'Nobody matches.',
+        },
+      ],
+    }
+  }
+
+  const from = p.given ? p.from : RECORDS_START
+  const to = p.given ? p.to : t
+  const range = p.given ? p.label : `since ${fmtDay(RECORDS_START)}`
+  const kinds: AttendanceStatus[] = Array.isArray(parsed.kinds) ? parsed.kinds : []
+
+  // One or more named people: totals with dates
+  if (parsed.members.length) {
+    const sections: Section[] = []
+    for (const m of parsed.members) {
+      const tl = tally(data.attendance[m.id], from, to, t, open)
+      const rate = attendanceRate(tl)
+      const show: (AttendanceStatus | 'none')[] = kinds.length ? [...kinds, ...(kinds.includes('A') ? (['none'] as const) : [])] : ['P', 'WFH', 'F', 'L', 'A', 'none']
+      const items: Item[] = show
+        .map((k) => {
+          const dates = k === 'none' ? tl.none : tl[k]
+          if (!dates.length && (kinds.length === 0 ? k !== 'P' : false)) return null
+          const label = k === 'none' ? 'Not marked (working days)' : STATUS[k].label
+          const listDates = kinds.length || dates.length <= 25 ? dates.map((d) => `${fmtDay(d).replace(/ \d{4}$/, '')} (${dayName(d)})`).join(', ') : compactDates(dates)
+          return { title: `${label}: ${dates.length} day${dates.length === 1 ? '' : 's'}`, meta: listDates || undefined, tone: k === 'none' ? ('slate' as const) : KIND_TONE[k] } as Item
+        })
+        .filter(Boolean) as Item[]
+      sections.push({
+        heading: m.name,
+        sub: `${range}${rate != null ? ` · attendance ${rate}%` : ''}`,
+        items,
+        empty: 'No attendance recorded.',
+      })
+    }
+    const k1 = kinds.length === 1 ? STATUS[kinds[0]].label : 'Attendance'
+    return { title: `${k1} — ${parsed.members.map((m) => shortName(m.name)).join(', ')}`, summary: range, sections }
+  }
+
+  // Whole lab: totals per person
+  const rows = tracked.map((m) => ({ m, tl: tally(data.attendance[m.id], from, to, t, open) }))
+  if (kinds.length) rows.sort((a, b) => kinds.reduce((s, k) => s + b.tl[k].length, 0) - kinds.reduce((s, k) => s + a.tl[k].length, 0))
+  return {
+    title: kinds.length ? `${kinds.map((k) => STATUS[k].label).join(' & ')} — whole lab` : 'Attendance — whole lab',
+    summary: range,
+    sections: [
+      {
+        heading: '',
+        items: rows.map(({ m, tl }) => {
+          const rate = attendanceRate(tl)
+          if (kinds.length) {
+            const dates = kinds.flatMap((k) => tl[k]).sort()
+            return { title: `${m.name}: ${dates.length}`, meta: compactDates(dates) || 'none', tone: KIND_TONE[kinds[0]] }
+          }
+          return {
+            title: m.name,
+            meta: `Present ${tl.P.length} · WFH ${tl.WFH.length}${tl.F.length ? ` · Field ${tl.F.length}` : ''} · Leave ${tl.L.length} · Absent ${tl.A.length}${tl.none.length ? ` · Not marked ${tl.none.length}` : ''}`,
+            badge: rate != null ? `${rate}%` : undefined,
+            tone: rate == null ? 'slate' : rate >= 85 ? 'green' : rate >= 70 ? 'amber' : 'red',
+          }
+        }),
+        empty: 'No attendance recorded yet.',
+      },
+    ],
+  }
+}

@@ -15,6 +15,8 @@ export const MEMBERS: MembersFile = {
     { id: 'hafiz-muhammad-bilal-tipu', name: 'Hafiz Muhammad Bilal Tipu', role: 'Undergraduate Research Intern', group: 'team', photo: photo('Bilal_gsal.jpeg'), email: 'mbilal05.pk@gmail.com', linkedin: 'https://www.linkedin.com/in/hafiz-bilal-8381422ba/', github: 'https://github.com/HafizBilal05', githubUsername: 'HafizBilal05', active: true },
     { id: 'hamna-habib', name: 'Hamna Habib', role: 'Summer Intern', group: 'summer-intern', photo: photo('Hamna.jpeg'), email: 'hamnarajput24@gmail.com', linkedin: 'https://www.linkedin.com/in/hamna-habib-4813b2341/', githubUsername: '', active: true },
     { id: 'shahzaib-ali', name: 'Shahzaib Ali', role: 'Summer Intern', group: 'summer-intern', photo: photo('shahzaib.jpeg'), email: 'shahzaib.geo.spatial@gmail.com', linkedin: 'https://www.linkedin.com/in/shah-zaib-ali-656a70393/', github: 'https://github.com/shahzaibgeospatial-cmd', githubUsername: 'shahzaibgeospatial-cmd', active: true },
+    { id: 'awais', name: 'Awais', role: 'Intern', group: 'summer-intern', githubUsername: '', active: true },
+    { id: 'hannan', name: 'Hannan', role: 'Intern', group: 'summer-intern', githubUsername: '', active: true },
     { id: 'somia-asim', name: 'Somia Asim', role: 'Volunteer Researcher', group: 'volunteer', photo: photo('somia_asim.jpg'), email: 'somiaasim26@gmail.com', githubUsername: 'somiaasim26', active: true },
     { id: 'muddasir-shah', name: 'Muddasir Shah', role: 'Volunteer Researcher', group: 'volunteer', photo: photo('Muddasir_Shah.jpeg'), email: 'muddasirshah@outlook.com', linkedin: 'https://linkedin.com/in/muddasir-shah', github: 'https://github.com/parallax-geo', githubUsername: 'parallax-geo', active: true },
   ],
@@ -90,10 +92,30 @@ function demoProgress(id: string, i: number): ProgressFile {
   }
 }
 
+/** Sample attendance for the last ~6 weeks (demo only). */
+function demoAttendance(memberId: string, i: number) {
+  const days: Record<string, { s?: string; note?: string; at?: string }> = {}
+  const now = new Date()
+  for (let k = 42; k >= 1; k--) {
+    const dt = new Date(now)
+    dt.setDate(dt.getDate() - k)
+    const g = dt.getDay()
+    if (g === 0 || g === 6) continue
+    const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+    const r = (k * 7 + i * 13) % 23
+    const s = g === 5 ? 'WFH' : r === 0 ? 'L' : r === 5 && i % 3 === 0 ? 'A' : r === 9 ? undefined : 'P'
+    if (s) days[key] = { s, at: key + 'T09:12:00', note: s === 'P' || s === 'WFH' ? ['Worked on literature review', 'Cleaned field data in QGIS', 'Ran classification in GEE', 'Prepared maps for the report', 'Wrote methodology section'][(k + i) % 5] : undefined }
+  }
+  return { memberId, days }
+}
+
 export function demoSeed(): Record<string, unknown> {
   const demoMembers = { ...MEMBERS, members: MEMBERS.members.map((m) => (m.id === 'hafiz-muhammad-bilal-tipu' ? { ...m, githubUsername: 'bilal-demo' } : m)) }
   const seed: Record<string, unknown> = { 'members.json': demoMembers }
-  MEMBERS.members.filter((m) => !m.isIncharge).forEach((m, i) => (seed[`progress/${m.id}.json`] = demoProgress(m.id, i)))
+  MEMBERS.members.filter((m) => !m.isIncharge).forEach((m, i) => {
+    seed[`progress/${m.id}.json`] = demoProgress(m.id, i)
+    seed[`attendance/${m.id}.json`] = demoAttendance(m.id, i)
+  })
   seed['incharge.json'] = {
     announcements: [
       { id: 'a1', title: 'Weekly lab meeting every Monday at 10:00 AM', body: 'Everyone presents a 5-minute update. Post your progress on the dashboard by Sunday night.', date: d(1), important: true, pinned: true },

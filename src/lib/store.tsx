@@ -2,9 +2,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { DemoBackend, GitHubBackend, verifyGitHubToken, type Backend } from './backend'
 import { PATHS } from './config'
 import { EMPTY_DATASETS, EMPTY_INCHARGE, MEMBERS, demoSeed, emptyProgress, normalizeIncharge, normalizeMembers } from './seed'
-import type { DatasetsFile, InchargeFile, Member, MembersFile, ProgressFile, Session } from './types'
+import type { AttendanceFile, DatasetsFile, InchargeFile, Member, MembersFile, ProgressFile, Session } from './types'
 
 const TOKEN_KEY = 'gsal.token'
+
+export const emptyAttendance = (memberId: string): AttendanceFile => ({ memberId, days: {} })
 
 interface Toast {
   id: number
@@ -18,6 +20,7 @@ interface Store {
   members: Member[]
   membersFile: MembersFile
   progress: Record<string, ProgressFile>
+  attendance: Record<string, AttendanceFile>
   incharge: InchargeFile
   datasets: DatasetsFile
   /** Tasks this person may see: their own, or all for the admin */
@@ -33,6 +36,7 @@ interface Store {
   refresh(): Promise<void>
   canEdit(memberId: string): boolean
   saveProgress(memberId: string, mutate: (p: ProgressFile) => ProgressFile, msg: string): Promise<void>
+  saveAttendance(memberId: string, mutate: (a: AttendanceFile) => AttendanceFile, msg: string, okMsg?: string): Promise<void>
   saveIncharge(mutate: (p: InchargeFile) => InchargeFile, msg: string): Promise<void>
   saveDatasets(mutate: (p: DatasetsFile) => DatasetsFile, msg: string): Promise<void>
   saveMembers(mutate: (p: MembersFile) => MembersFile, msg: string): Promise<void>
@@ -52,6 +56,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false)
   const [membersFile, setMembersFile] = useState<MembersFile>(MEMBERS)
   const [progress, setProgress] = useState<Record<string, ProgressFile>>({})
+  const [attendance, setAttendance] = useState<Record<string, AttendanceFile>>({})
   const [incharge, setIncharge] = useState<InchargeFile>(EMPTY_INCHARGE)
   const [datasets, setDatasets] = useState<DatasetsFile>(EMPTY_DATASETS)
   const [toasts, setToasts] = useState<Toast[]>([])
@@ -82,11 +87,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const loadAll = useCallback(async (b: Backend) => {
     const mf = normalizeMembers(await b.readJSON<MembersFile>(PATHS.members, MEMBERS))
     const students = mf.members.filter((m) => !m.isIncharge)
-    const [inc, ds, ...prog] = await Promise.all([
+    const [inc, ds, att, ...prog] = await Promise.all([
       b.readJSON<InchargeFile>(PATHS.incharge, EMPTY_INCHARGE),
       b.readJSON<DatasetsFile>(PATHS.datasets, EMPTY_DATASETS),
+      Promise.all(students.map((m) => b.readJSON<AttendanceFile>(PATHS.attendance(m.id), emptyAttendance(m.id)))),
       ...students.map((m) => b.readJSON<ProgressFile>(PATHS.progress(m.id), emptyProgress(m.id))),
     ])
+    setAttendance(Object.fromEntries(students.map((m, i) => [m.id, att[i]])))
     setMembersFile(mf)
     setIncharge(normalizeIncharge(inc))
     setDatasets(ds)
@@ -139,6 +146,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSession(null)
     setBackend(null)
     setProgress({})
+    setAttendance({})
   }, [])
 
   // Resume a saved session
@@ -191,6 +199,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     [backend, guard, commitMsg],
   )
+  const saveAttendance: Store['saveAttendance'] = useCallback(
+    async (memberId, mutate, msg, okMsg = 'Saved') => {
+      if (!backend) return
+      const next = await guard(() => backend.updateJSON(PATHS.attendance(memberId), emptyAttendance(memberId), mutate, commitMsg(msg)), okMsg)
+      setAttendance((a) => ({ ...a, [memberId]: next }))
+    },
+    [backend, guard, commitMsg],
+  )
   const saveIncharge: Store['saveIncharge'] = useCallback(
     async (mutate, msg) => {
       if (!backend) return
@@ -240,6 +256,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       members: membersFile.members,
       membersFile,
       progress,
+      attendance,
       incharge,
       datasets,
       backend,
@@ -250,12 +267,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       refresh,
       canEdit,
       saveProgress,
+      saveAttendance,
       saveIncharge,
       saveDatasets,
       saveMembers,
       notify,
     }),
-    [effective, adminMode, setAdminMode, session, loading, membersFile, progress, incharge, visibleTasks, datasets, backend, toasts, signIn, signInDemo, signOut, refresh, canEdit, saveProgress, saveIncharge, saveDatasets, saveMembers, notify],
+    [effective, adminMode, setAdminMode, session, loading, membersFile, progress, attendance, saveAttendance, incharge, visibleTasks, datasets, backend, toasts, signIn, signInDemo, signOut, refresh, canEdit, saveProgress, saveIncharge, saveDatasets, saveMembers, notify],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

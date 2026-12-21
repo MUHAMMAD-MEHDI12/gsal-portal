@@ -240,3 +240,19 @@ export interface Session {
   canSetup: boolean
   mode: 'github' | 'demo'
 }
+
+/** Daily attendance and daily progress log, one file per member (attendance/<id>.json) */
+export type AttendanceStatus = 'P' | 'WFH' | 'F' | 'L' | 'A'
+export interface AttendanceDay {
+  s?: AttendanceStatus
+  /** what the member did that day */
+  note?: string
+  /** when it was last saved (ISO time) */
+  at?: string
+  /** GitHub login of whoever saved it, when not the member */
+  by?: string
+}
+export interface AttendanceFile {
+  memberId: string
+  days: Record<string, AttendanceDay>
+}

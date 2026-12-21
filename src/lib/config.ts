@@ -24,6 +24,7 @@ export const PATHS = {
   incharge: 'incharge.json',
   datasets: 'datasets/index.json',
   progress: (id: string) => `progress/${id}.json`,
+  attendance: (id: string) => `attendance/${id}.json`,
   datasetFile: (datasetId: string, name: string) => `datasets/files/${datasetId}/${name}`,
 }
 

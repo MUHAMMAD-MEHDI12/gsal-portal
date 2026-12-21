@@ -20,6 +20,7 @@ import Manage from './pages/Manage'
 import Achievements from './pages/Achievements'
 import Datasets from './pages/Datasets'
 import Newsletter from './pages/Newsletter'
+import Attendance from './pages/Attendance'
 import { ConfirmProvider } from './components/ui'
 
 function App() {
@@ -45,6 +46,8 @@ function App() {
         <Route path="/announcements" element={<Announcements />} />
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/calendar" element={<CalendarPage />} />
+
+        <Route path="/attendance" element={<Attendance />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/team" element={<Team />} />
         <Route path="/team/:id" element={<MemberPage />} />
