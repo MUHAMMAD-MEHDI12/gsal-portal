@@ -74,7 +74,15 @@ function MarkToday({ me }: { me: Member }) {
           <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-emerald-800 ring-1 ring-emerald-200">
             <CheckCircle2 className="size-5" />
             <span>
-              Marked <b>{STATUS[rec.s].label}</b> at <b>{timeOf(rec.at)}</b>
+              Marked <b>{STATUS[rec.s].label}</b>
+              {rec.at ? (
+                <>
+                  {' '}
+                  at <b>{timeOf(rec.at)}</b>
+                </>
+              ) : (
+                ' (from the attendance sheet)'
+              )}
             </span>
           </div>
         ) : (
@@ -114,6 +122,59 @@ function MarkToday({ me }: { me: Member }) {
         <span className="text-sm text-slate-500">The time is saved automatically.</span>
       </div>
     </Card>
+  )
+}
+
+/** The signed-in member writes or edits their daily progress for any day up to a week back. */
+function MyNote({ me, day }: { me: Member; day: string }) {
+  const { attendance, saveAttendance } = useStore()
+  const saved = attendance[me.id]?.days[day]?.note ?? ''
+  const [note, setNote] = useState(saved)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => setNote(saved), [saved, day])
+  const weekAgo = (() => {
+    const d = new Date()
+    d.setDate(d.getDate() - 7)
+    return ymd(d)
+  })()
+  const allowed = day >= weekAgo && day <= today()
+  const save = async () => {
+    setBusy(true)
+    try {
+      await saveAttendance(
+        me.id,
+        (a) => {
+          const old = a.days[day] ?? {}
+          a.days[day] = { ...old, note: note.trim() || undefined }
+          if (!a.days[day].s && !a.days[day].note) delete a.days[day]
+          return a
+        },
+        `Daily progress ${day}`,
+        'Daily progress saved',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="mt-4 rounded-xl bg-brand-50/60 p-4 ring-1 ring-brand-100">
+      <label htmlFor="my-note" className="text-sm font-semibold text-slate-800">
+        Your progress on {dayName(day, true)}, {fmtDay(day)}
+      </label>
+      {allowed ? (
+        <>
+          <Textarea id="my-note" className="mt-2 bg-white" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What did you work on this day?" />
+          <div className="mt-2 flex items-center gap-3">
+            <Button onClick={save} busy={busy} disabled={note.trim() === saved.trim()}>
+              Save progress
+            </Button>
+            <span className="text-sm text-slate-500">You can add or edit progress for the last 7 days.</span>
+          </div>
+        </>
+      ) : (
+        <p className="mt-1 text-slate-700">{saved || <span className="text-slate-400">Nothing written.</span>} <span className="block text-sm text-slate-500">Only the last 7 days can be edited.</span></p>
+      )}
+    </div>
   )
 }
 
@@ -264,11 +325,15 @@ export default function Attendance() {
       {/* Daily progress of everyone for one day */}
       <Card className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-slate-900">Daily progress</h2>
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Daily progress</h2>
+            <p className="text-sm text-slate-500">Pick a day to write your own progress or read everyone’s.</p>
+          </div>
           <input type="date" value={logDay} max={t} onChange={(e) => setLogDay(e.target.value || t)} className="rounded-lg border border-slate-200 px-3 py-1.5" aria-label="Day" />
         </div>
+        {me && <MyNote me={me} day={logDay} />}
         <ul className="mt-3 divide-y divide-slate-100">
-          {all.map((m) => {
+          {all.filter((m) => m.id !== me?.id).map((m) => {
             const r = attendance[m.id]?.days[logDay]
             return (
               <li key={m.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5">
