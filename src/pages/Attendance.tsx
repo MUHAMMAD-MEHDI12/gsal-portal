@@ -333,11 +333,15 @@ export default function Attendance() {
         </div>
         {me && <MyNote me={me} day={logDay} />}
         <ul className="mt-3 divide-y divide-slate-100">
-          {all.filter((m) => m.id !== me?.id).map((m) => {
+          {all.map((m) => {
             const r = attendance[m.id]?.days[logDay]
+            const mine = m.id === me?.id
             return (
-              <li key={m.id} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5">
-                <div className="w-40 shrink-0 font-semibold text-slate-900">{shortName(m.name)}</div>
+              <li key={m.id} className={cx('flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5', mine && '-mx-3 rounded-lg bg-brand-50/70 px-3')}>
+                <div className="w-40 shrink-0 font-semibold text-slate-900">
+                  {shortName(m.name)}
+                  {mine && <span className="ml-1.5 text-xs font-medium text-brand-700">(you)</span>}
+                </div>
                 <div className="w-28 shrink-0">
                   <Pill s={r?.s} small /> {r?.at && <span className="text-xs text-slate-500">{timeOf(r.at)}</span>}
                 </div>
