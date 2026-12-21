@@ -458,7 +458,7 @@ function attendanceAnswer(parsed: Parsed, data: Data): Answer {
       })
     }
     const k1 = kinds.length === 1 ? STATUS[kinds[0]].label : 'Attendance'
-    return { title: `${k1} — ${parsed.members.map((m) => shortName(m.name)).join(', ')}`, summary: range, sections }
+    return { title: `${k1} — ${parsed.members.map((m) => m.name).join(', ')}`, summary: range, sections }
   }
 
   // Whole lab: totals per person

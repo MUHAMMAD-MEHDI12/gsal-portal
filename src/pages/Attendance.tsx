@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Clock, Wifi } from 'lucide-react'
-import { useStore, today, shortName } from '../lib/store'
+import { useStore, today } from '../lib/store'
 import { usePresence } from '../lib/presence'
 import { STATUS, STATUS_ORDER, RECORDS_START, dayName, fmtDay, isWeekend, tally, ymd } from '../lib/attendance'
 import type { AttendanceDay, AttendanceStatus, Member } from '../lib/types'
@@ -265,8 +265,8 @@ export default function Attendance() {
                 <th className="sticky left-0 z-10 w-12 bg-slate-50 px-3 py-2 text-left">Date</th>
                 <th className="w-24 px-2 py-2 text-left">Day</th>
                 {all.map((m, i) => (
-                  <th key={m.id} className={cx('px-2 py-2 text-center font-semibold whitespace-nowrap', (i === 0 || i === cols.team.length) && 'border-l border-slate-200')}>
-                    {shortName(m.name)}
+                  <th key={m.id} className={cx('min-w-24 px-2 py-2 text-center align-bottom text-[0.8rem] leading-tight font-semibold', (i === 0 || i === cols.team.length) && 'border-l border-slate-200')}>
+                    {m.name}
                   </th>
                 ))}
               </tr>
@@ -338,8 +338,8 @@ export default function Attendance() {
             const mine = m.id === me?.id
             return (
               <li key={m.id} className={cx('flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5', mine && '-mx-3 rounded-lg bg-brand-50/70 px-3')}>
-                <div className="w-40 shrink-0 font-semibold text-slate-900">
-                  {shortName(m.name)}
+                <div className="w-64 shrink-0 font-semibold text-slate-900">
+                  {m.name}
                   {mine && <span className="ml-1.5 text-xs font-medium text-brand-700">(you)</span>}
                 </div>
                 <div className="w-28 shrink-0">
