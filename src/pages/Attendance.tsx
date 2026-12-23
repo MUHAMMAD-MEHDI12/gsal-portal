@@ -32,15 +32,24 @@ function Pill({ s, small }: { s?: AttendanceStatus; small?: boolean }) {
 function MarkToday({ me }: { me: Member }) {
   const { attendance, saveAttendance } = useStore()
   const { onLabWifi } = usePresence()
-  const t = today()
+  const todayStr = today()
+  // "Yesterday" = the last working day (on Monday that is Friday)
+  const prev = (() => {
+    const d = new Date(todayStr + 'T00:00:00')
+    do d.setDate(d.getDate() - 1)
+    while (isWeekend(ymd(d)))
+    return ymd(d)
+  })()
+  const [which, setWhich] = useState<'today' | 'prev'>('today')
+  const t = which === 'today' ? todayStr : prev
   const rec: AttendanceDay = attendance[me.id]?.days[t] ?? {}
   const [s, setS] = useState<AttendanceStatus | undefined>(rec.s)
   const [note, setNote] = useState(rec.note ?? '')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    setS(rec.s ?? (onLabWifi ? 'P' : undefined))
+    setS(rec.s ?? (which === 'today' && onLabWifi ? 'P' : undefined))
     setNote(rec.note ?? '')
-  }, [rec.s, rec.note, onLabWifi])
+  }, [rec.s, rec.note, onLabWifi, which])
 
   const save = async () => {
     if (!s && !note.trim()) return
@@ -67,8 +76,20 @@ function MarkToday({ me }: { me: Member }) {
     <Card className="p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-sm font-semibold tracking-wide text-brand-700 uppercase">Today</div>
-          <div className="text-xl font-bold text-slate-900">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+          <div className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Which day">
+            {(['today', 'prev'] as const).map((w) => (
+              <button
+                key={w}
+                role="tab"
+                aria-selected={which === w}
+                onClick={() => setWhich(w)}
+                className={cx('rounded-lg px-3.5 py-1.5 text-sm font-semibold', which === w ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600 hover:text-slate-900')}
+              >
+                {w === 'today' ? 'Today' : prev === ymd(new Date(Date.now() - 864e5)) ? 'Yesterday' : `Last working day (${dayName(prev)})`}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 text-xl font-bold text-slate-900">{new Date(t + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
         </div>
         {rec.s ? (
           <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-emerald-800 ring-1 ring-emerald-200">
@@ -98,14 +119,14 @@ function MarkToday({ me }: { me: Member }) {
           </button>
         ))}
       </div>
-      {onLabWifi && (
+      {onLabWifi && which === 'today' && (
         <p className="mt-2 flex items-center gap-1.5 text-sm text-emerald-700">
           <Wifi className="size-4" /> You are on the lab Wi-Fi.
         </p>
       )}
 
       <label className="mt-5 block text-sm font-semibold text-slate-700" htmlFor="daily-note">
-        Today’s progress <span className="font-normal text-slate-500">(what did you work on?)</span>
+        {which === 'today' ? 'Today’s' : 'That day’s'} progress <span className="font-normal text-slate-500">(what did you work on?)</span>
       </label>
       <Textarea id="daily-note" className="mt-2" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Classified Landsat images for Lahore, wrote 2 pages of methodology…" />
       <div className="mt-3 flex items-center gap-3">
