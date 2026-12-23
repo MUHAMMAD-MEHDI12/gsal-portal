@@ -255,6 +255,8 @@ export interface AttendanceDay {
   at?: string
   /** GitHub login of whoever saved it, when not the member */
   by?: string
+  /** marked automatically when the member opened the dashboard */
+  auto?: boolean
 }
 export interface AttendanceFile {
   memberId: string

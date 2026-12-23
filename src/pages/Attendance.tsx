@@ -50,7 +50,7 @@ function MarkToday({ me }: { me: Member }) {
         (a) => {
           const old = a.days[t] ?? {}
           const at = old.s === s && old.at ? old.at : new Date().toISOString() // time of marking; kept if only the note changes
-          a.days[t] = { ...old, s, note: note.trim() || undefined, at: s ? at : old.at }
+          a.days[t] = { ...old, s, note: note.trim() || undefined, at: s ? at : old.at, auto: old.s === s ? old.auto : undefined }
           return a
         },
         `Attendance ${t}: ${s ?? 'progress'}`,
@@ -74,6 +74,7 @@ function MarkToday({ me }: { me: Member }) {
             <CheckCircle2 className="size-5" />
             <span>
               Marked <b>{STATUS[rec.s].label}</b>
+              {rec.auto && <span className="text-sm"> (automatically, when you opened the dashboard)</span>}
             </span>
           </div>
         ) : (
@@ -202,7 +203,7 @@ export default function Attendance() {
       (a) => {
         const old = a.days[d] ?? {}
         if (!s && !old.note) delete a.days[d]
-        else a.days[d] = { ...old, s, by: session?.login }
+        else a.days[d] = { ...old, s, by: session?.login, auto: undefined }
         return a
       },
       `Attendance ${d}: ${s ?? 'cleared'} for ${m.name}`,

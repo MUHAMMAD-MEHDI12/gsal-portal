@@ -6,6 +6,7 @@ import { LAB, PORTAL_NAME } from '../lib/config'
 import { useStore } from '../lib/store'
 import { cx } from './ui'
 import UpdateForm, { blankUpdate } from './UpdateForm'
+import { AutoAttendance } from './AutoAttendance'
 import { InLabPanel } from './InLab'
 
 export function Brand({ dark, compact }: { dark?: boolean; compact?: boolean }) {
@@ -177,6 +178,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </main>
       </div>
 
+      <AutoAttendance />
       {adding && me && <UpdateForm memberId={me.id} initial={blankUpdate()} onClose={() => setAdding(false)} />}
 
       <div className="fixed right-4 bottom-4 z-[80] space-y-2">

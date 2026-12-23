@@ -39,6 +39,7 @@ export const GROUPS: { key: MemberGroup; label: string }[] = [
 export const ROLES = [
   'Lab Incharge',
   'Graduate Research Assistant',
+  'Graduate Research Associate',
   'Research Associate',
   'Undergraduate Researcher',
   'Intern',
