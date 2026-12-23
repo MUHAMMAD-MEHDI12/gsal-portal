@@ -534,8 +534,7 @@ export default function Projects() {
         </Modal>
       )}
       <p className={cx("mt-6 text-sm text-slate-500")}>
-        <CalendarRange className="mr-1 inline size-4" /> To log work on a
-        project, use <b>Add my update</b> at the top and choose the project.
+        <CalendarRange className="mr-1 inline size-4" /> Write what you did each day under <b>Attendance → Daily progress</b>.
       </p>
     </div>
   );

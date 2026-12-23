@@ -32,7 +32,7 @@ export const PATHS = {
 export const GROUPS: { key: MemberGroup; label: string }[] = [
   { key: 'leadership', label: 'Leadership' },
   { key: 'team', label: 'Current Team' },
-  { key: 'summer-intern', label: 'Summer Interns' },
+  { key: 'summer-intern', label: 'Interns' },
   { key: 'volunteer', label: 'Volunteer Researchers' },
 ]
 
@@ -40,8 +40,8 @@ export const ROLES = [
   'Lab Incharge',
   'Graduate Research Assistant',
   'Research Associate',
-  'Undergraduate Research Intern',
-  'Summer Intern',
+  'Undergraduate Researcher',
+  'Intern',
   'Volunteer Researcher',
 ]
 

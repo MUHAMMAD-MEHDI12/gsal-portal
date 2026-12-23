@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { ClipboardCheck, Video, Trophy, Activity, AlertCircle, BookMarked, CircleUser, Globe, HardDrive, CalendarDays, CheckCircle2, Database, FlaskConical, FolderKanban, LayoutDashboard, ListTodo, LogOut, Megaphone, Menu, Plus, RefreshCw, UserCog, Users, X } from 'lucide-react'
+import { ClipboardCheck, Video, Trophy, Activity, AlertCircle, BookMarked, CircleUser, Globe, HardDrive, CalendarDays, CheckCircle2, Database, FlaskConical, FolderKanban, LayoutDashboard, ListTodo, LogOut, Megaphone, Menu, RefreshCw, UserCog, Users, X } from 'lucide-react'
 import logo from '../assets/gsal-logo.png'
 import { LAB, PORTAL_NAME } from '../lib/config'
 import { useStore } from '../lib/store'
@@ -28,7 +28,6 @@ export default function Layout({ children }: { children: ReactNode }) {
   const [adding, setAdding] = useState(false)
   const loc = useLocation()
   const me = session?.member
-  const canPost = !!me && !me.isIncharge
   const openTasks = visibleTasks.filter((t) => t.status !== 'done').length
 
   const nav = [
@@ -107,13 +106,6 @@ export default function Layout({ children }: { children: ReactNode }) {
           </button>
           <Brand dark compact />
           <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-            {canPost && (
-              <button onClick={() => setAdding(true)} title="Add my update" className="inline-flex items-center gap-1.5 rounded-xl bg-white p-2 text-sm font-semibold text-navy-900 shadow hover:bg-brand-50 sm:px-3">
-                <Plus className="size-5 sm:size-4" />
-                <span className="hidden sm:inline">Add my update</span>
-                <span className="sr-only sm:hidden">Add my update</span>
-              </button>
-            )}
             <button onClick={() => refresh()} title="Reload latest data" className="hidden rounded-lg p-2 text-slate-300 sm:block hover:bg-white/10 hover:text-white">
               <RefreshCw className={cx('size-5', loading && 'animate-spin')} />
             </button>

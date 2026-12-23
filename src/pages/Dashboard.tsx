@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Activity, AlertTriangle, AtSign, CalendarDays, FolderKanban, HardDrive, ListTodo, Megaphone, Plus } from 'lucide-react'
+import { Activity, AlertTriangle, AtSign, CalendarDays, FolderKanban, HardDrive, ListTodo, Megaphone } from 'lucide-react'
 import { LAB, PROJECT_SCOPES } from '../lib/config'
 import { daysSince, daysUntil, fmtDate, lastUpdate, today, useStore } from '../lib/store'
 import { Avatar, Badge, Card, Empty, WorkStatus } from '../components/ui'
@@ -88,11 +88,6 @@ export default function Dashboard() {
               </div>
             )}
             <div className="mt-6 flex flex-wrap gap-2 lg:mt-[2vh] lg:gap-1.5">
-              {me && !me.isIncharge && (
-                <button onClick={() => setAdding(true)} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold lg:px-3 lg:py-1.5 lg:text-sm text-navy-900 shadow hover:bg-brand-50">
-                  <Plus className="size-5" /> Add my update
-                </button>
-              )}
               {admin && (
                 <>
                   <button onClick={() => setTagging(true)} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-semibold lg:px-3 lg:py-1.5 lg:text-sm text-navy-900 shadow hover:bg-brand-50">

@@ -186,7 +186,7 @@ export default function Tasks() {
         </Modal>
       )}
       <p className="mt-6 text-sm text-slate-500">
-        Members can change the status of their own tasks. To log the work you did on a task, use <Link to="/" className="text-brand-600">Add my update</Link> and choose the task.
+        Members can change the status of their own tasks. Write what you did each day under <Link to="/attendance" className="text-brand-600">Attendance → Daily progress</Link>.
       </p>
     </div>
   )
