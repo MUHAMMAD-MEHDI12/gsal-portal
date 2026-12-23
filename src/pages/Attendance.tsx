@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { CheckCircle2, Clock, Wifi } from 'lucide-react'
 import { useStore, today } from '../lib/store'
 import { usePresence } from '../lib/presence'
@@ -116,65 +117,11 @@ function MarkToday({ me }: { me: Member }) {
   )
 }
 
-/** The signed-in member writes or edits their daily progress for any day up to a week back. */
-function MyNote({ me, day }: { me: Member; day: string }) {
-  const { attendance, saveAttendance } = useStore()
-  const saved = attendance[me.id]?.days[day]?.note ?? ''
-  const [note, setNote] = useState(saved)
-  const [busy, setBusy] = useState(false)
-  useEffect(() => setNote(saved), [saved, day])
-  const weekAgo = (() => {
-    const d = new Date()
-    d.setDate(d.getDate() - 7)
-    return ymd(d)
-  })()
-  const allowed = day >= weekAgo && day <= today()
-  const save = async () => {
-    setBusy(true)
-    try {
-      await saveAttendance(
-        me.id,
-        (a) => {
-          const old = a.days[day] ?? {}
-          a.days[day] = { ...old, note: note.trim() || undefined }
-          if (!a.days[day].s && !a.days[day].note) delete a.days[day]
-          return a
-        },
-        `Daily progress ${day}`,
-        'Daily progress saved',
-      )
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <div className="mt-4 rounded-xl bg-brand-50/60 p-4 ring-1 ring-brand-100">
-      <label htmlFor="my-note" className="text-sm font-semibold text-slate-800">
-        Your progress on {dayName(day, true)}, {fmtDay(day)}
-      </label>
-      {allowed ? (
-        <>
-          <Textarea id="my-note" className="mt-2 bg-white" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What did you work on this day?" />
-          <div className="mt-2 flex items-center gap-3">
-            <Button onClick={save} busy={busy} disabled={note.trim() === saved.trim()}>
-              Save progress
-            </Button>
-            <span className="text-sm text-slate-500">You can add or edit progress for the last 7 days.</span>
-          </div>
-        </>
-      ) : (
-        <p className="mt-1 text-slate-700">{saved || <span className="text-slate-400">Nothing written.</span>} <span className="block text-sm text-slate-500">Only the last 7 days can be edited.</span></p>
-      )}
-    </div>
-  )
-}
-
 export default function Attendance() {
   const { members, attendance, session, saveAttendance } = useStore()
   const months = useMemo(monthList, [])
   const [month, setMonth] = useState(months[months.length - 1])
   const [open, setOpen] = useState<{ m: Member; d: string } | null>(null)
-  const [logDay, setLogDay] = useState(today())
   const admin = !!session?.isAdmin
   const me = session?.member && !session.member.isIncharge ? session.member : undefined
   const t = today()
@@ -312,35 +259,10 @@ export default function Attendance() {
         </div>
       </Card>
 
-      {/* Daily progress of everyone for one day */}
-      <Card className="p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Daily progress</h2>
-            <p className="text-sm text-slate-500">Pick a day to write your own progress or read everyone’s.</p>
-          </div>
-          <input type="date" value={logDay} max={t} onChange={(e) => setLogDay(e.target.value || t)} className="rounded-lg border border-slate-200 px-3 py-1.5" aria-label="Day" />
-        </div>
-        {me && <MyNote me={me} day={logDay} />}
-        <ul className="mt-3 divide-y divide-slate-100">
-          {all.map((m) => {
-            const r = attendance[m.id]?.days[logDay]
-            const mine = m.id === me?.id
-            return (
-              <li key={m.id} className={cx('flex flex-wrap items-start gap-x-3 gap-y-1 py-2.5', mine && '-mx-3 rounded-lg bg-brand-50/70 px-3')}>
-                <div className="w-64 shrink-0 font-semibold text-slate-900">
-                  {m.name}
-                  {mine && <span className="ml-1.5 text-xs font-medium text-brand-700">(you)</span>}
-                </div>
-                <div className="w-28 shrink-0">
-                  <Pill s={r?.s} small />
-                </div>
-                <div className="min-w-0 flex-1 text-slate-700">{r?.note || <span className="text-slate-400">—</span>}</div>
-              </li>
-            )
-          })}
-        </ul>
-      </Card>
+      <Link to="/daily" className="flex items-center justify-between rounded-2xl bg-brand-50 px-5 py-4 font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-100">
+        <span>Write or read everyone’s daily progress</span>
+        <span aria-hidden>→</span>
+      </Link>
 
       <Modal open={!!open} onClose={() => setOpen(null)} title={open ? `${open.m.name} · ${dayName(open.d, true)}, ${fmtDay(open.d)}` : ''}>
         {open &&

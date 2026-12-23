@@ -29,7 +29,7 @@ function H2({ n, children }: { n: number; children: React.ReactNode }) {
 }
 
 export default function Newsletter() {
-  const { members, progress, incharge } = useStore()
+  const { members, progress, incharge, attendance } = useStore()
   const [sp] = useSearchParams()
   const [editing, setEditing] = useState(false)
   const def = parsePeriod('last 2 months', 60)
@@ -45,9 +45,13 @@ export default function Newsletter() {
         const all = progress[m.id]?.updates ?? []
         const done = all.filter((u) => inP(u.date) && u.status !== 'in-progress').sort((a, b) => a.date.localeCompare(b.date))
         const ongoing = currentWork(progress[m.id]).filter((u) => u.status === 'in-progress')
-        return { m, done, ongoing, profile: progress[m.id]?.profile }
+        const daily = Object.entries(attendance[m.id]?.days ?? {})
+          .filter(([d, r]) => inP(d) && r?.note?.trim())
+          .map(([d, r]) => ({ date: d, note: r.note!.trim() }))
+          .sort((a, b) => b.date.localeCompare(a.date))
+        return { m, done, ongoing, daily, profile: progress[m.id]?.profile }
       })
-      .filter((p) => p.done.length || p.ongoing.length)
+      .filter((p) => p.done.length || p.ongoing.length || p.daily.length)
     const projects = incharge.projects.filter((p) => p.status === 'active' || (p.status === 'completed' && (!p.endDate || inP(p.endDate)))).sort((a, b) => Number(b.priority === 'highest') - Number(a.priority === 'highest'))
     const events = incharge.events.filter((e) => inP(e.date)).sort((a, b) => a.date.localeCompare(b.date))
     const upcoming = incharge.events.filter((e) => e.date > t).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5)
@@ -55,9 +59,9 @@ export default function Newsletter() {
     const pubs = incharge.publications.filter((p) => ['submitted', 'under-review', 'accepted', 'published'].includes(p.status))
     const viz = incharge.visualizations
     const tasksDone = incharge.tasks.filter((x) => x.status === 'done' && inP(x.createdAt.slice(0, 10))).length
-    const totalDone = people.reduce((s, p) => s + p.done.length, 0)
+    const totalDone = people.reduce((s, p) => s + p.done.length + p.daily.length, 0)
     return { active, people, projects, events, upcoming, achievements, pubs, viz, tasksDone, totalDone }
-  }, [members, progress, incharge, from, to])
+  }, [members, progress, incharge, attendance, from, to])
 
   const name = (id: string) => members.find((m) => m.id === id)?.name ?? id
   const proj = (u: ProgressUpdate) => incharge.projects.find((p) => p.id === u.projectId)?.title
@@ -201,13 +205,29 @@ export default function Newsletter() {
                 <div key={g.key} className="mb-2">
                   <h3 className="mt-5 mb-3 text-xs font-bold tracking-[0.2em] text-slate-500 uppercase">{g.label}</h3>
                   <div className="space-y-5">
-                    {ppl.map(({ m, done, ongoing, profile }) => (
+                    {ppl.map(({ m, done, ongoing, daily, profile }) => (
                       <div key={m.id} className="nl-avoid border-b border-slate-200 pb-4 last:border-0">
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                           <div className="text-lg font-bold text-navy-900" style={serif}>{m.name}</div>
                           <div className="text-sm text-slate-500">{m.role}</div>
                         </div>
                         {profile?.researchTitle && <div className="text-sm text-slate-600 italic" style={serif}>{profile.researchTitle}</div>}
+                        {daily.length > 0 && (
+                          <div className="mt-2">
+                            <div className="text-xs font-bold tracking-wide text-slate-600 uppercase">
+                              Daily progress <span className="font-medium text-slate-400 normal-case">· {daily.length} day{daily.length === 1 ? '' : 's'} reported</span>
+                            </div>
+                            <ul className="mt-1 space-y-1 text-sm">
+                              {daily.slice(0, 12).map((x) => (
+                                <li key={x.date} className="flex gap-2">
+                                  <span className="w-14 shrink-0 text-slate-400 tabular-nums">{fmt(x.date)}</span>
+                                  <span>{x.note}</span>
+                                </li>
+                              ))}
+                              {daily.length > 12 && <li className="pl-16 text-slate-400 italic">and {daily.length - 12} more days</li>}
+                            </ul>
+                          </div>
+                        )}
                         <div className={'mt-2 grid gap-x-8 gap-y-2 ' + (done.length && ongoing.length ? 'sm:grid-cols-2' : '')}>
                           {done.length > 0 && (
                             <div>

@@ -22,6 +22,7 @@ import Datasets from './pages/Datasets'
 import Newsletter from './pages/Newsletter'
 import Attendance from './pages/Attendance'
 import Meetings from './pages/Meetings'
+import DailyProgress from './pages/DailyProgress'
 import { ConfirmProvider } from './components/ui'
 
 function App() {
@@ -49,6 +50,9 @@ function App() {
         <Route path="/calendar" element={<CalendarPage />} />
 
         <Route path="/attendance" element={<Attendance />} />
+
+
+        <Route path="/daily" element={<DailyProgress />} />
 
 
         <Route path="/meetings" element={<Meetings />} />

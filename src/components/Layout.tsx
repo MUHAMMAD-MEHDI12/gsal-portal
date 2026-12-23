@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { ClipboardCheck, Video, Trophy, Activity, AlertCircle, BookMarked, CircleUser, Globe, HardDrive, CalendarDays, CheckCircle2, Database, FlaskConical, FolderKanban, LayoutDashboard, ListTodo, LogOut, Megaphone, Menu, RefreshCw, UserCog, Users, X } from 'lucide-react'
+import { ClipboardCheck, NotebookPen, Video, Trophy, Activity, AlertCircle, BookMarked, CircleUser, Globe, HardDrive, CalendarDays, CheckCircle2, Database, FlaskConical, FolderKanban, LayoutDashboard, ListTodo, LogOut, Megaphone, Menu, RefreshCw, UserCog, Users, X } from 'lucide-react'
 import logo from '../assets/gsal-logo.png'
 import { LAB, PORTAL_NAME } from '../lib/config'
 import { useStore } from '../lib/store'
@@ -37,6 +37,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     { to: '/announcements', label: 'Announcements', icon: Megaphone },
     { to: '/tasks', label: 'Tasks', icon: ListTodo, count: openTasks },
     { to: '/attendance', label: 'Attendance', icon: ClipboardCheck },
+    { to: '/daily', label: 'Daily progress', icon: NotebookPen },
     { to: '/meetings', label: 'Meetings', icon: Video },
     { to: '/calendar', label: 'Calendar', icon: CalendarDays },
     { to: '/projects', label: 'Projects', icon: FolderKanban },
