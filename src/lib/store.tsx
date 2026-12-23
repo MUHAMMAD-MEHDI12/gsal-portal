@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DemoBackend, GitHubBackend, verifyGitHubToken, type Backend } from './backend'
 import { PATHS } from './config'
+import { playChime } from './chime'
 import { EMPTY_DATASETS, EMPTY_INCHARGE, MEMBERS, demoSeed, emptyProgress, normalizeIncharge, normalizeMembers } from './seed'
 import type { AttendanceFile, DatasetsFile, InchargeFile, Member, MembersFile, ProgressFile, Session } from './types'
 
@@ -268,17 +269,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const next = normalizeIncharge(await backend.readJSON<InchargeFile>(PATHS.incharge, EMPTY_INCHARGE))
         await loadAll(backend)
         if (!old || !me) return
+        let fresh = 0
+        const tell = (text: string) => {
+          fresh++
+          notify(text)
+        }
         const oldTasks = new Set(old.tasks.map((t) => t.id))
-        for (const t of next.tasks) if (!oldTasks.has(t.id) && t.assignees.includes(me) && !mine(t.createdBy)) notify(`New task: ${t.title}`)
+        for (const t of next.tasks) if (!oldTasks.has(t.id) && t.assignees.includes(me) && !mine(t.createdBy)) tell(`New task: ${t.title}`)
         const oldAnn = new Set(old.announcements.map((a) => a.id))
-        for (const a of next.announcements) if (!oldAnn.has(a.id) && (!a.to?.length || a.to.includes(me)) && !mine(a.createdBy)) notify(a.to?.length ? `Sir tagged you: ${a.title}` : `New announcement: ${a.title}`)
+        for (const a of next.announcements) if (!oldAnn.has(a.id) && (!a.to?.length || a.to.includes(me)) && !mine(a.createdBy)) tell(a.to?.length ? `Sir tagged you: ${a.title}` : `New announcement: ${a.title}`)
         // new replies on things you were tagged in, were given, or wrote
         const seen = new Set([...old.announcements, ...old.tasks].flatMap((x) => (x.replies ?? []).map((r) => r.id)))
         for (const x of [...next.announcements, ...next.tasks]) {
           const involved = session.isAdmin || mine(x.createdBy) || ('to' in x && x.to?.includes(me)) || ('assignees' in x && x.assignees.includes(me))
           if (!involved) continue
-          for (const r of x.replies ?? []) if (!seen.has(r.id) && !mine(r.by)) notify(`${membersFile.members.find((m) => m.id === r.by)?.name ?? r.by} replied on “${x.title}”`)
+          for (const r of x.replies ?? []) if (!seen.has(r.id) && !mine(r.by)) tell(`${membersFile.members.find((m) => m.id === r.by)?.name ?? r.by} replied on “${x.title}”`)
         }
+        if (fresh) playChime()
       } catch {
         /* offline or rate-limited: try again next time */
       } finally {
