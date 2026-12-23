@@ -381,8 +381,8 @@ export function answer(parsed: Parsed, data: Data): Answer {
 
 export const EXAMPLES = [
   'Mehdi total presents and absents',
-  'Aaj kon kon aaya?',
-  'Iqra ki chuttiyan November',
+  'Who came to the lab today?',
+  'Iqra leaves in November',
   'Daily progress of Nimra this week',
   'Make a newsletter for the last 2 months',
   'What is Mehdi doing right now?',
