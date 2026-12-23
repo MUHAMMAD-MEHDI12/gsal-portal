@@ -45,7 +45,7 @@ export const ROLES = [
   'Volunteer Researcher',
 ]
 
-export const PROJECT_SCOPES: ProjectScope[] = ['National', 'International', 'University', 'Collaboration', 'Internal']
+export const PROJECT_SCOPES: ProjectScope[] = ['National', 'International', 'University', 'Collaboration', 'Internal', 'Other']
 
 export const EVENT_TYPES: EventType[] = ['Meeting', 'Conference', 'Workshop', 'Seminar', 'Deadline', 'Field work', 'Other']
 

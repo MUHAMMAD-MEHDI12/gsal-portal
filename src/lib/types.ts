@@ -106,7 +106,7 @@ export interface LabTask {
   issueNumber?: number
 }
 
-export type ProjectScope = 'National' | 'International' | 'University' | 'Collaboration' | 'Internal'
+export type ProjectScope = 'National' | 'International' | 'University' | 'Collaboration' | 'Internal' | 'Other'
 export type ProjectStatus = 'proposed' | 'active' | 'completed' | 'on-hold'
 
 export interface LabProject {
