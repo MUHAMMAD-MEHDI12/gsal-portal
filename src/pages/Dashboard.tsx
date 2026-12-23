@@ -12,6 +12,7 @@ import { NoticeCard, useSeen, visibleTo } from './Announcements'
 import { ContourBg } from '../components/HeroArt'
 import Globe from '../components/Globe'
 import { AskBox } from '../components/AskBox'
+import { LiveMeetingPill } from './Meetings'
 import { InLabChip } from '../components/InLab'
 import { usePresence } from '../lib/presence'
 import QuickMessage from '../components/QuickMessage'
@@ -127,6 +128,7 @@ export default function Dashboard() {
             </div>
             {/* Lab presence and alerts as compact pills on one row, so the first screen stays clean */}
             <div className="mt-5 flex flex-wrap items-center gap-2 lg:mt-[2vh]">
+              <LiveMeetingPill />
               <InLabChip />
               {forMe.length > 0 && (
                   <Link to="/overview" className="inline-flex items-center gap-2 rounded-full bg-red-500 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-red-600">

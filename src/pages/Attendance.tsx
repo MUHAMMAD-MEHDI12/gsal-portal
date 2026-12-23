@@ -7,7 +7,6 @@ import type { AttendanceDay, AttendanceStatus, Member } from '../lib/types'
 import { Button, Card, Modal, PageHeader, Textarea } from '../components/ui'
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ')
-const timeOf = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '')
 const MEMBER_CHOICES: AttendanceStatus[] = ['P', 'WFH', 'F', 'L']
 
 /** Months from the lab's start up to the current month; a new month appears by itself. */
@@ -75,14 +74,6 @@ function MarkToday({ me }: { me: Member }) {
             <CheckCircle2 className="size-5" />
             <span>
               Marked <b>{STATUS[rec.s].label}</b>
-              {rec.at ? (
-                <>
-                  {' '}
-                  at <b>{timeOf(rec.at)}</b>
-                </>
-              ) : (
-                ' (from the attendance sheet)'
-              )}
             </span>
           </div>
         ) : (
@@ -119,7 +110,6 @@ function MarkToday({ me }: { me: Member }) {
         <Button onClick={save} busy={busy} disabled={!s && !note.trim()}>
           {rec.s ? 'Update' : 'Mark attendance'}
         </Button>
-        <span className="text-sm text-slate-500">The time is saved automatically.</span>
       </div>
     </Card>
   )
@@ -225,7 +215,7 @@ export default function Attendance() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Attendance" subtitle="Mark your attendance every day with what you worked on. The time is recorded when you mark it." />
+      <PageHeader title="Attendance" subtitle="Mark your attendance every day with what you worked on." />
 
       {me && <MarkToday me={me} />}
 
@@ -287,7 +277,6 @@ export default function Attendance() {
                           {clickable && d <= t ? (
                             <button onClick={() => setOpen({ m, d })} className="min-h-8 w-full rounded-md px-1 hover:bg-slate-100" aria-label={`${m.name}, ${fmtDay(d)}: ${r?.s ? STATUS[r.s].label : 'not marked'}`}>
                               <Pill s={r?.s} small />
-                              {r?.at && <div className="text-[0.65rem] leading-tight text-slate-500 tabular-nums">{timeOf(r.at)}</div>}
                               {!r?.s && r?.note && <span className="text-xs text-slate-400">note</span>}
                             </button>
                           ) : null}
@@ -318,7 +307,7 @@ export default function Attendance() {
               <Pill s={k} small /> {STATUS[k].label}
             </span>
           ))}
-          <span className="text-slate-400">· Small time under a mark = when it was marked online. Click a mark to see that day’s progress.</span>
+          <span className="text-slate-400">· Click a mark to see that day’s progress.</span>
         </div>
       </Card>
 
@@ -343,7 +332,7 @@ export default function Attendance() {
                   {mine && <span className="ml-1.5 text-xs font-medium text-brand-700">(you)</span>}
                 </div>
                 <div className="w-28 shrink-0">
-                  <Pill s={r?.s} small /> {r?.at && <span className="text-xs text-slate-500">{timeOf(r.at)}</span>}
+                  <Pill s={r?.s} small />
                 </div>
                 <div className="min-w-0 flex-1 text-slate-700">{r?.note || <span className="text-slate-400">—</span>}</div>
               </li>
@@ -360,7 +349,6 @@ export default function Attendance() {
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
                   {r?.s ? <Pill s={r.s} /> : <span className="text-slate-500">Not marked</span>}
-                  {r?.at && <span className="text-slate-600">marked at {timeOf(r.at)}</span>}
                   {r?.by === 'attendance sheet' && <span className="text-sm text-slate-400">(from the attendance sheet)</span>}
                 </div>
                 <div>

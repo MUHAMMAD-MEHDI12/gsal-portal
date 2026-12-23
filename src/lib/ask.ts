@@ -395,7 +395,6 @@ export const EXAMPLES = [
 
 // ---------- Attendance ----------
 
-const timeOf = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '')
 const KIND_TONE: Record<AttendanceStatus, Item['tone']> = { P: 'green', WFH: 'blue', F: 'blue', L: 'amber', A: 'red' }
 
 function attendanceAnswer(parsed: Parsed, data: Data): Answer {
@@ -419,7 +418,7 @@ function attendanceAnswer(parsed: Parsed, data: Data): Answer {
           heading: '',
           items: list.map(({ m, r }) => ({
             title: m.name,
-            meta: [r?.at ? `marked at ${timeOf(r.at)}` : undefined, r?.note].filter(Boolean).join(' · ') || undefined,
+            meta: r?.note || undefined,
             badge: r?.s ? STATUS[r.s].label : 'Not marked',
             tone: r?.s ? KIND_TONE[r.s] : 'slate',
           })),

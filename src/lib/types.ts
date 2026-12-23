@@ -194,6 +194,10 @@ export interface LabSettings {
   emailFrom?: string
   /** Public internet address(es) of the lab's own Wi-Fi, used for "In the lab" status */
   labIps?: string[]
+  /** The lab's video meeting room (a Jitsi room, or Sir's own Google Meet / Zoom link) */
+  meetingLink?: string
+  /** A meeting that is happening now; everyone sees a "Join" banner */
+  liveMeeting?: { title: string; link: string; startedAt: string; by?: string }
 }
 
 /** Who is in the lab right now. Only the latest time is kept, never a history. */

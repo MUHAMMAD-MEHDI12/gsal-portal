@@ -16,7 +16,6 @@ const PATH = 'presence.json'
 const BEAT_MS = 5 * 60_000 // mark every 5 minutes while on lab Wi-Fi
 const POLL_MS = 2 * 60_000 // refresh everyone's status every 2 minutes
 const FRESH_MS = 15 * 60_000 // counted as "in the lab" for 15 minutes after the last mark
-const OPT_KEY = 'gsal.presence'
 const EMPTY: PresenceFile = { members: {} }
 
 /**
@@ -62,37 +61,11 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
   const [file, setFile] = useState<PresenceFile>(EMPTY)
   const [onLabWifi, setOnLabWifi] = useState<boolean | null>(null)
   const [now, setNow] = useState(Date.now())
-  const [enabled, setEnabledState] = useState(() => {
-    try {
-      return localStorage.getItem(OPT_KEY) === '1'
-    } catch {
-      return false
-    }
-  })
+  // Automatic: anyone signed in who opens the dashboard on the lab Wi-Fi shows as "in the lab"
+  const enabled = true
   const me = session?.member?.id
   const busy = useRef(false)
-
-  const setEnabled = useCallback(
-    (on: boolean) => {
-      setEnabledState(on)
-      try {
-        if (on) localStorage.setItem(OPT_KEY, '1')
-        else localStorage.removeItem(OPT_KEY)
-      } catch {
-        /* ignore */
-      }
-      // switching off removes you from the list straight away
-      if (!on && backend && me && session?.mode === 'github')
-        backend
-          .updateJSON<PresenceFile>(PATH, EMPTY, (f) => {
-            delete f.members[me]
-            return f
-          }, 'Presence: left', BRANCH)
-          .then(setFile)
-          .catch(() => {})
-    },
-    [backend, me, session?.mode],
-  )
+  const setEnabled = useCallback(() => {}, [])
 
   // read everyone's status
   const poll = useCallback(async () => {

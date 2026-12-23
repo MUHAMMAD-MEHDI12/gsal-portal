@@ -5,9 +5,9 @@ import { Avatar, cx } from './ui'
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
-/** Side menu block: who is in the lab now, plus this member's on/off switch */
+/** Side menu block: who is in the lab now (shown automatically on the lab Wi-Fi) */
 export function InLabPanel({ onNavigate }: { onNavigate?(): void }) {
-  const { inLab, enabled, setEnabled, onLabWifi, labConfigured } = usePresence()
+  const { inLab, onLabWifi, labConfigured } = usePresence()
   const { members, session } = useStore()
   if (!labConfigured) return null
   const here = members.filter((m) => inLab[m.id])
@@ -33,23 +33,7 @@ export function InLabPanel({ onNavigate }: { onNavigate?(): void }) {
           ))}
         </ul>
       )}
-      {me && (
-        <label className="mt-2 flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={enabled}
-            onClick={() => setEnabled(!enabled)}
-            className={cx('relative h-5 w-9 shrink-0 rounded-full transition', enabled ? 'bg-emerald-500' : 'bg-slate-300')}
-          >
-            <span className={cx('absolute top-0.5 size-4 rounded-full bg-white shadow transition', enabled ? 'left-4.5' : 'left-0.5')} />
-          </button>
-          <span className="leading-tight">
-            Show me when I'm in the lab
-            {enabled && onLabWifi !== null && <span className={cx('block text-xs', onLabWifi ? 'text-emerald-600' : 'text-slate-400')}>{onLabWifi ? 'You are on the lab Wi-Fi' : 'Not on the lab Wi-Fi'}</span>}
-          </span>
-        </label>
-      )}
+      {me && onLabWifi && <p className="mt-1 px-3 text-xs text-emerald-600">You are on the lab Wi-Fi</p>}
     </div>
   )
 }

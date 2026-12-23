@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, CheckSquare, Heart, Info, TriangleAlert } from 'lucide-react'
+import { Bell, CheckSquare, Heart, Info } from 'lucide-react'
 import { today, uid, useStore } from '../lib/store'
 import type { Announcement, LabTask, NoticeKind, Priority } from '../lib/types'
 import { Button, Field, Input, Modal, Select, Textarea, cx } from './ui'
@@ -11,7 +11,6 @@ type Kind = 'task' | NoticeKind
 
 const KINDS: { k: Kind; label: string; icon: React.ReactNode; on: string }[] = [
   { k: 'task', label: 'Task', icon: <CheckSquare className="size-4" />, on: 'bg-brand-600 text-white ring-brand-600' },
-  { k: 'warning', label: 'Warning', icon: <TriangleAlert className="size-4" />, on: 'bg-red-600 text-white ring-red-600' },
   { k: 'reminder', label: 'Reminder', icon: <Bell className="size-4" />, on: 'bg-amber-500 text-white ring-amber-500' },
   { k: 'info', label: 'Note', icon: <Info className="size-4" />, on: 'bg-slate-700 text-white ring-slate-700' },
   { k: 'appreciation', label: 'Appreciation', icon: <Heart className="size-4" />, on: 'bg-emerald-600 text-white ring-emerald-600' },
