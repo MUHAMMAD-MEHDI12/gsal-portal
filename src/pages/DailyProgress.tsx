@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Newspaper } from 'lucide-react'
+import { Newspaper, Pencil, Trash2 } from 'lucide-react'
 import { today, useStore } from '../lib/store'
 import { RECORDS_START, dayName, fmtDay, ymd } from '../lib/attendance'
 import type { Member } from '../lib/types'
-import { Button, Card, PageHeader, Select, Textarea } from '../components/ui'
+import { Button, Card, PageHeader, Select, Textarea, useConfirm } from '../components/ui'
 
 const monthLabel = (m: string) => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 function monthList(): string[] {
@@ -19,10 +19,9 @@ function monthList(): string[] {
 }
 
 /** The signed-in member writes or edits their progress for one day (up to a week back). */
-function MyEntry({ me }: { me: Member }) {
+function MyEntry({ me, day, setDay }: { me: Member; day: string; setDay(d: string): void }) {
   const { attendance, saveAttendance } = useStore()
   const t = today()
-  const [day, setDay] = useState(t)
   const saved = attendance[me.id]?.days[day]?.note ?? ''
   const [note, setNote] = useState(saved)
   const [busy, setBusy] = useState(false)
@@ -32,6 +31,8 @@ function MyEntry({ me }: { me: Member }) {
     d.setDate(d.getDate() - 7)
     return ymd(d)
   })()
+  // new entries: last 7 days; an existing entry of yours can be edited whatever its date
+  const minDay = saved && day < weekAgo ? day : weekAgo
 
   const save = async () => {
     setBusy(true)
@@ -53,10 +54,11 @@ function MyEntry({ me }: { me: Member }) {
   }
 
   return (
+    <div id="my-entry" className="scroll-mt-24">
     <Card className="p-5 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-sm font-semibold tracking-wide text-brand-700 uppercase">Your progress</div>
+          <div className="text-sm font-semibold tracking-wide text-brand-700 uppercase">{saved ? 'Edit your progress' : 'Your progress'}</div>
           <div className="text-xl font-bold text-slate-900">
             {day === t ? 'Today, ' : ''}
             {dayName(day, true)}, {fmtDay(day)}
@@ -64,7 +66,7 @@ function MyEntry({ me }: { me: Member }) {
         </div>
         <label className="text-sm text-slate-600">
           Day{' '}
-          <input type="date" value={day} min={weekAgo} max={t} onChange={(e) => setDay(e.target.value || t)} className="ml-1 rounded-lg border border-slate-200 px-3 py-1.5" />
+          <input type="date" value={day} min={minDay} max={t} onChange={(e) => setDay(e.target.value || t)} className="ml-1 rounded-lg border border-slate-200 px-3 py-1.5" />
         </label>
       </div>
       <Textarea
@@ -80,9 +82,15 @@ function MyEntry({ me }: { me: Member }) {
         <Button onClick={save} busy={busy} disabled={note.trim() === saved.trim()}>
           {saved ? 'Update progress' : 'Save progress'}
         </Button>
-        <span className="text-sm text-slate-500">You can add or edit progress for the last 7 days. It is saved for the lab’s newsletter.</span>
+        {day !== t && (
+          <button onClick={() => setDay(t)} className="text-sm font-semibold text-brand-700 hover:underline">
+            Back to today
+          </button>
+        )}
+        <span className="text-sm text-slate-500">Add progress for the last 7 days, or click Edit on any of your entries below.</span>
       </div>
     </Card>
+    </div>
   )
 }
 
@@ -91,6 +99,29 @@ export default function DailyProgress() {
   const months = useMemo(monthList, [])
   const [month, setMonth] = useState(months[0])
   const [who, setWho] = useState('all')
+  const [day, setDay] = useState(today())
+  const { saveAttendance } = useStore()
+  const confirm = useConfirm()
+  const edit = (d: string) => {
+    setDay(d)
+    document.getElementById('my-entry')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    setTimeout(() => document.getElementById('my-progress')?.focus(), 350)
+  }
+  const del = async (m: Member, d: string) => {
+    if (!(await confirm(`Delete your progress for ${dayName(d, true)}, ${fmtDay(d)}?`))) return
+    await saveAttendance(
+      m.id,
+      (a) => {
+        const old = a.days[d]
+        if (!old) return a
+        delete old.note
+        if (!old.s) delete a.days[d]
+        return a
+      },
+      `Delete daily progress ${d}`,
+      'Progress deleted',
+    )
+  }
   const admin = !!session?.isAdmin
   const me = session?.member && !session.member.isIncharge ? session.member : undefined
   const people = members.filter((m) => m.active && !m.isIncharge)
@@ -117,7 +148,7 @@ export default function DailyProgress() {
     <div className="space-y-6">
       <PageHeader title="Daily progress" subtitle="Everyone writes what they worked on each day. It is all saved in one place and used for the lab’s newsletter." />
 
-      {me && <MyEntry me={me} />}
+      {me && <MyEntry me={me} day={day} setDay={setDay} />}
 
       <Card className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-3">
@@ -163,6 +194,16 @@ export default function DailyProgress() {
                         {m.id === me?.id && <span className="ml-1.5 text-xs font-medium text-brand-700">(you)</span>}
                       </span>
                       <span className="min-w-0 flex-1 whitespace-pre-wrap text-slate-700">{note}</span>
+                      {m.id === me?.id && (
+                        <span className="flex shrink-0 gap-1">
+                          <button onClick={() => edit(d)} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
+                            <Pencil className="size-3.5" /> Edit
+                          </button>
+                          <button onClick={() => del(m, d)} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm font-medium text-red-600 ring-1 ring-red-200 hover:bg-red-50">
+                            <Trash2 className="size-3.5" /> Delete
+                          </button>
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
