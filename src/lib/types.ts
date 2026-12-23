@@ -141,9 +141,16 @@ export interface LabProject {
   category?: ProjectCategory
   /** 0–100 */
   progress?: number
+  photos?: Photo[]
 }
 
 export type ProjectCategory = 'research' | 'platform' | 'competition'
+
+/** A photo kept in the private data repository (media/…), with its figure caption */
+export interface Photo {
+  path: string
+  caption?: string
+}
 
 export type EventType = 'Meeting' | 'Conference' | 'Workshop' | 'Seminar' | 'Visit' | 'Deadline' | 'Field work' | 'Other'
 
@@ -162,6 +169,7 @@ export interface LabEvent {
   attendees: string[]
   createdBy?: string
   issueNumber?: number
+  photos?: Photo[]
 }
 
 export interface Publication {
@@ -195,6 +203,7 @@ export interface Achievement {
   date?: string
   /** what it was for, who gave it */
   details?: string
+  photos?: Photo[]
   createdBy?: string
 }
 
@@ -206,6 +215,7 @@ export interface Visualization {
   /** when it was made (date or month) */
   date?: string
   details?: string
+  photos?: Photo[]
   createdBy?: string
 }
 

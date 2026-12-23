@@ -1,3 +1,4 @@
+import { PhotoField } from '../components/Photos'
 import { useState } from 'react'
 import { ChevronDown, ExternalLink, Map, Plus, Trophy } from 'lucide-react'
 import { uid, useCanManage, useStore } from '../lib/store'
@@ -139,6 +140,9 @@ export default function Achievements() {
             <Field label="Members">
               <MemberPicker value={ach.item.members} onChange={(v) => ach.setItem({ ...ach.item!, members: v })} />
             </Field>
+            <Field label="Photos (optional)">
+              <PhotoField value={ach.item.photos} onChange={(v) => ach.setItem({ ...ach.item!, photos: v })} folder="achievements" />
+            </Field>
             <Field label="Details (optional)">
               <Textarea rows={3} value={ach.item.details ?? ''} onChange={(e) => ach.setItem({ ...ach.item!, details: e.target.value })} placeholder="Which competition or award, who gave it, what was presented" />
             </Field>
@@ -173,6 +177,9 @@ export default function Achievements() {
             </Field>
             <Field label="Link (optional)">
               <Input type="url" value={viz.item.link ?? ''} onChange={(e) => viz.setItem({ ...viz.item!, link: e.target.value })} placeholder="https://" />
+            </Field>
+            <Field label="Image of the map or a frame of the animation (optional)">
+              <PhotoField value={viz.item.photos} onChange={(v) => viz.setItem({ ...viz.item!, photos: v })} folder="visualizations" />
             </Field>
             <Field label="Made by">
               <MemberPicker value={viz.item.members} onChange={(v) => viz.setItem({ ...viz.item!, members: v })} />

@@ -1,3 +1,4 @@
+import { PhotoField } from '../components/Photos'
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -412,6 +413,9 @@ export default function Projects() {
                 <Input type="number" min={0} max={100} value={ed.item.progress ?? ''} onChange={(e) => ed.setItem({ ...ed.item!, progress: e.target.value === '' ? undefined : Math.max(0, Math.min(100, Number(e.target.value))) })} placeholder="e.g. 60" />
               </Field>
             </div>
+            <Field label="Photos / screenshots (optional)">
+              <PhotoField value={ed.item.photos} onChange={(v) => ed.setItem({ ...ed.item!, photos: v })} folder="projects" />
+            </Field>
             <details
               className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200"
               open={

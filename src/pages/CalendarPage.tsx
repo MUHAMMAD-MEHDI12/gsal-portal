@@ -1,3 +1,4 @@
+import { PhotoField } from '../components/Photos'
 import { MapBg } from '../components/MapBg'
 import { useMemo, useState } from 'react'
 import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Download, ExternalLink, ListTodo, MapPin, Plus, Star } from 'lucide-react'
@@ -273,6 +274,9 @@ export default function CalendarPage() {
             </div>
             <Field label="Details (optional)">
               <Textarea rows={3} value={ed.item.details ?? ''} onChange={(e) => ed.setItem({ ...ed.item!, details: e.target.value })} />
+            </Field>
+            <Field label="Photos (optional)" hint="For seminars, workshops and visits: real photos for the progress report.">
+              <PhotoField value={ed.item.photos} onChange={(v) => ed.setItem({ ...ed.item!, photos: v })} folder="events" />
             </Field>
             <Field label="Who should attend?" hint="Choose nobody for the whole lab.">
               <MemberPicker value={ed.item.attendees} onChange={(v) => ed.setItem({ ...ed.item!, attendees: v })} />

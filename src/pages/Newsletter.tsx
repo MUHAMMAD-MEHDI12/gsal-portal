@@ -1,16 +1,17 @@
 // Progress and Achievements Report: built from the dashboard's records in the layout of
 // GSAL's official report (cover and title block, contents, 15 numbered sections with summary
 // tables and one sub-section per item, Annex A chronology, approval and contact).
-import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Pencil, Printer } from 'lucide-react'
+import { ArrowLeft, Check, Images, Pencil, Printer } from 'lucide-react'
+import { PhotoField, RepoImage } from '../components/Photos'
 import logo from '../assets/gsal-logo-site.png'
 import { LAB } from '../lib/config'
 import { useStore } from '../lib/store'
 import { parsePeriod } from '../lib/ask'
 import { attendanceRate, openDays, tally } from '../lib/attendance'
 import { withDefaults } from '../lib/reportDefaults'
-import type { LabEvent, LabProject, Member, ProgressUpdate } from '../lib/types'
+import type { LabEvent, LabProject, Member, Photo, ProgressUpdate } from '../lib/types'
 
 // ---------- dates ----------
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
@@ -114,6 +115,25 @@ function Table({ head, rows, widths, firstBold = true }: { head: string[]; rows:
 function ItemStrip({ lead, status, due, progress }: { lead: string; status: string; due: string; progress: string }) {
   return <Table head={['Lead', 'Status', 'Due / released', 'Progress']} rows={[[lead, status, due, progress]]} widths={['30%', '25%', '25%', '20%']} firstBold={false} />
 }
+/** Figure numbers, in document order (path → number). */
+const FigNo = createContext<Map<string, number>>(new Map())
+/** Real photos of an item, each printed as “Figure N: caption”. */
+function Figures({ photos }: { photos?: Photo[] }) {
+  const no = useContext(FigNo)
+  if (!photos?.length) return null
+  return (
+    <div className={'my-3 grid gap-3 ' + (photos.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
+      {photos.map((ph) => (
+        <figure key={ph.path} className="rp-keep text-center">
+          <RepoImage path={ph.path} alt={ph.caption || 'Photo'} className={'mx-auto w-full rounded-sm border border-slate-300 object-cover ' + (photos.length > 1 ? 'h-[55mm]' : 'max-h-[95mm] object-contain')} />
+          <figcaption className="mt-1 text-[9.5pt] italic">
+            Figure {no.get(ph.path)}: {ph.caption || 'Photograph'}
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  )
+}
 const None = ({ what }: { what: string }) => <P>No {what} were recorded on the dashboard for this period.</P>
 
 type RP = {
@@ -134,6 +154,7 @@ function ProjectProfile({ n, p, R }: { n: string; p: LabProject; R: RP }) {
       </H2>
       <ItemStrip lead={R.leadOf(p)} status={R.statusOf(p).replace(/ \(\d+%\)$/, '')} due={R.dueOf(p)} progress={v != null ? `${v}%` : '—'} />
       {p.description && <P>{p.description}</P>}
+      <Figures photos={p.photos} />
       {(p.funder || p.partners) && (
         <P>
           {p.funder && (
@@ -182,7 +203,7 @@ const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? o
 
 // ---------- the report ----------
 export default function Newsletter() {
-  const { members, progress, incharge, attendance } = useStore()
+  const { members, progress, incharge, attendance, saveIncharge } = useStore()
   const D = withDefaults(incharge.settings?.report)
   const [sp] = useSearchParams()
   const [editing, setEditing] = useState(false)
@@ -312,6 +333,22 @@ export default function Newsletter() {
     return { names, platforms, competitions, research, pubs, submitted, viz, awards, seminars, meetings, visits, team, contributions, att, daily, periods, chron, ahead, leadOf, statusOf, dueOf, pct, notesOf }
   }, [members, progress, incharge, attendance, from, to, t])
 
+  // Figures in the order they appear in the report
+  const figList: Photo[] = [
+    ...D.PHOTOS.laboratory,
+    ...R.awards.flatMap((a) => a.photos ?? []),
+    ...R.platforms.flatMap((p) => p.photos ?? []),
+    ...R.research.flatMap((p) => p.photos ?? []),
+    ...R.viz.flatMap((v) => v.photos ?? []),
+    ...R.seminars.flatMap((e) => e.photos ?? []),
+    ...R.visits.flatMap((e) => e.photos ?? []),
+    ...D.PHOTOS.infrastructure,
+  ]
+  const figNo = new Map(figList.map((f, i) => [f.path, i + 1]))
+  const [photoPanel, setPhotoPanel] = useState(false)
+  const saveLabPhotos = (key: 'laboratory' | 'infrastructure') => (v: Photo[]) =>
+    saveIncharge((f) => ({ ...f, settings: { ...(f.settings ?? {}), report: { ...(f.settings?.report ?? {}), photos: { ...(f.settings?.report?.photos ?? {}), [key]: v } } } }), 'Report photos')
+
   const live = R.platforms.filter((p) => p.status === 'completed' || (R.pct(p) ?? 0) >= 100).length
   const grads = R.team.filter((m) => /graduate/i.test(m.role) && !/undergraduate/i.test(m.role)).length
   const ugs = R.team.filter((m) => /undergraduate/i.test(m.role)).length
@@ -354,12 +391,29 @@ export default function Newsletter() {
         <button onClick={() => setEditing((e) => !e)} className={'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 font-medium ring-1 ' + (editing ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'text-slate-700 ring-slate-200 hover:bg-slate-50')}>
           {editing ? <Check className="size-4" /> : <Pencil className="size-4" />} {editing ? 'Done editing' : 'Edit text'}
         </button>
+        <button onClick={() => setPhotoPanel((x) => !x)} className={'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 font-medium ring-1 ' + (photoPanel ? 'bg-brand-50 text-brand-700 ring-brand-200' : 'text-slate-700 ring-slate-200 hover:bg-slate-50')}>
+          <Images className="size-4" /> Lab photos
+        </button>
         <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700">
           <Printer className="size-4" /> Save as PDF / Print
         </button>
       </div>
+      {photoPanel && (
+        <div className="nl-toolbar mx-auto mb-4 max-w-[210mm] space-y-4 rounded-2xl bg-white p-4 text-sm shadow ring-1 ring-slate-200">
+          <p className="text-slate-600">Photos of awards, projects, visualizations, seminars and visits are added on their own forms (Achievements, Projects, Calendar). Add photos of the lab itself here.</p>
+          <div>
+            <b className="text-slate-800">Section 2, the laboratory</b> (team, lab room, inauguration)
+            <PhotoField value={D.PHOTOS.laboratory} onChange={saveLabPhotos('laboratory')} folder="report" />
+          </div>
+          <div>
+            <b className="text-slate-800">Section 12, infrastructure</b> (equipment, workstations, donations)
+            <PhotoField value={D.PHOTOS.infrastructure} onChange={saveLabPhotos('infrastructure')} folder="report" />
+          </div>
+        </div>
+      )}
       {editing && <p className="nl-toolbar mx-auto mb-3 max-w-[210mm] text-center text-sm text-slate-600">Click any text to change it (for example “Submitted to” or the reference number), then save as PDF.</p>}
 
+      <FigNo.Provider value={figNo}>
       <article
         contentEditable={editing}
         suppressContentEditableWarning
@@ -421,6 +475,19 @@ export default function Newsletter() {
               </li>
             ))}
           </ol>
+          {figList.length > 0 && (
+            <>
+              <H2>List of Figures</H2>
+              <ol className="space-y-0.5">
+                {figList.map((f, k) => (
+                  <li key={f.path} className="flex gap-3">
+                    <span className="w-20">Figure {k + 1}</span>
+                    <span className="flex-1">{f.caption || 'Photograph'}</span>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
         </section>
 
         <section className="rp-break pt-6">
@@ -467,6 +534,7 @@ export default function Newsletter() {
           {D.BACKGROUND.map((x) => (
             <P key={x.slice(0, 24)}>{x}</P>
           ))}
+          <Figures photos={D.PHOTOS.laboratory} />
           <H2>{num('background')}.1 Research themes</H2>
           <Table head={['Theme', 'Work undertaken']} widths={['30%', '70%']} rows={D.RESEARCH_THEMES} />
 
@@ -519,6 +587,7 @@ export default function Newsletter() {
                   </H2>
                   <ItemStrip lead={R.names(a.members)} status="Achieved" due={showDate(a.date)} progress="100%" />
                   {a.details && <P>{a.details}</P>}
+                  <Figures photos={a.photos} />
                 </div>
               ))}
             </>
@@ -615,6 +684,7 @@ export default function Newsletter() {
                   </P>
                   {v.details && <P>{v.details}</P>}
                   {v.link && <P>→ {v.link.replace(/^https?:\/\//, '')}</P>}
+                  <Figures photos={v.photos} />
                 </div>
               ))}
             </>
@@ -645,6 +715,7 @@ export default function Newsletter() {
                     On {long(e.date)}
                     {e.location ? `, at ${e.location},` : ''} {e.attendees.length ? R.names(e.attendees) : 'the team'} took part in “{e.title}”.{e.details ? ` ${e.details}` : ''}
                   </P>
+                  <Figures photos={e.photos} />
                 </div>
               ))}
             </>
@@ -658,6 +729,9 @@ export default function Newsletter() {
           </H1>
           <P>{LAB.short} has hosted representatives of universities, government bodies and research institutions, opening routes to collaboration.</P>
           {R.visits.length ? <Table head={['Date', 'Visitor', 'Purpose and outcome']} widths={['18%', '40%', '42%']} rows={R.visits.map((e) => [showDate(e.date), e.title, e.details || '—'])} /> : <None what="institutional visits (Calendar events of type Visit)" />}
+          {R.visits.map((e) => (
+            <Figures key={e.id} photos={e.photos} />
+          ))}
 
           {/* ---------- 11 ---------- */}
           <H1 id="team" n={num('team')}>
@@ -698,6 +772,7 @@ export default function Newsletter() {
             Infrastructure, Support and Partnerships
           </H1>
           <Table head={['Item', 'Details']} widths={['25%', '75%']} rows={D.INFRASTRUCTURE} />
+          <Figures photos={D.PHOTOS.infrastructure} />
           <H2>{num('infrastructure')}.1 Donations</H2>
           <P>{D.DONATIONS}</P>
           <H2>{num('infrastructure')}.2 Founding supporter</H2>
@@ -822,6 +897,7 @@ export default function Newsletter() {
           </table>
         </section>
       </article>
+      </FigNo.Provider>
     </div>
   )
 }

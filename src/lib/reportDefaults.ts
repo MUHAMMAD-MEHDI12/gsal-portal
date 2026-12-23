@@ -14,6 +14,8 @@ export interface ReportInfo {
   modes?: [string, string][]
   supportRequests?: string[]
   contact?: { email?: string; website?: string; address?: string }
+  /** photos for the fixed sections of the report */
+  photos?: { laboratory?: import('./types').Photo[]; infrastructure?: import('./types').Photo[] }
 }
 
 const TBC = '[To be added]'
@@ -30,6 +32,7 @@ export function withDefaults(r: ReportInfo = {}) {
     PRIORITY_AREAS: r.priorityAreas?.length ? r.priorityAreas : ([[TBC, TBC, TBC]] as [string, string, string][]),
     MODES: r.modes?.length ? r.modes : ([[TBC, '']] as [string, string][]),
     SUPPORT_REQUESTS: r.supportRequests?.length ? r.supportRequests : [TBC],
+    PHOTOS: { laboratory: r.photos?.laboratory ?? [], infrastructure: r.photos?.infrastructure ?? [] },
     CONTACT: { email: r.contact?.email || TBC, website: r.contact?.website || TBC, address: r.contact?.address || TBC },
   }
 }
