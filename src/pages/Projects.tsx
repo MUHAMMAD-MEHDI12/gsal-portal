@@ -13,9 +13,9 @@ import {
   School,
   FolderOpen,
 } from "lucide-react";
-import { PROJECT_SCOPES } from "../lib/config";
+import { PROJECT_CATEGORIES, PROJECT_SCOPES } from "../lib/config";
 import { fmtDate, uid, useCanManage, useStore } from "../lib/store";
-import type { LabProject, ProjectScope, ProjectStatus } from "../lib/types";
+import type { LabProject, ProjectCategory, ProjectScope, ProjectStatus } from "../lib/types";
 import {
   Avatar,
   Badge,
@@ -398,6 +398,20 @@ export default function Projects() {
                 ))}
               </Select>
             </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Kind of work">
+                <Select value={ed.item.category ?? 'research'} onChange={(e) => ed.setItem({ ...ed.item!, category: e.target.value as ProjectCategory })}>
+                  {PROJECT_CATEGORIES.map((c) => (
+                    <option key={c.key} value={c.key}>
+                      {c.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Progress %">
+                <Input type="number" min={0} max={100} value={ed.item.progress ?? ''} onChange={(e) => ed.setItem({ ...ed.item!, progress: e.target.value === '' ? undefined : Math.max(0, Math.min(100, Number(e.target.value))) })} placeholder="e.g. 60" />
+              </Field>
+            </div>
             <details
               className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200"
               open={

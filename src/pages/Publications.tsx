@@ -1,6 +1,7 @@
 import { BookMarked, ExternalLink, Plus } from 'lucide-react'
 import { uid, useCanManage, useStore } from '../lib/store'
 import type { Publication } from '../lib/types'
+import { PUBLICATION_TYPES } from '../lib/config'
 import { Badge, Button, Card, Empty, Field, Input, Modal, OwnerActions, PageHeader, Select, Textarea, useConfirm } from '../components/ui'
 import { MemberPicker, People, useEditor } from '../components/people'
 
@@ -70,6 +71,14 @@ export default function Publications() {
                     <option key={o} value={o}>
                       {label(o)}
                     </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Type">
+                <Select value={ed.item.type ?? ''} onChange={(e) => ed.setItem({ ...ed.item!, type: e.target.value || undefined })}>
+                  <option value="">—</option>
+                  {PUBLICATION_TYPES.map((t) => (
+                    <option key={t}>{t}</option>
                   ))}
                 </Select>
               </Field>

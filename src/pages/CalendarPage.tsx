@@ -14,6 +14,7 @@ export const typeTone: Record<EventType, 'blue' | 'violet' | 'green' | 'amber' |
   Conference: 'violet',
   Workshop: 'green',
   Seminar: 'green',
+  Visit: 'violet',
   Deadline: 'red',
   'Field work': 'amber',
   Other: 'slate',

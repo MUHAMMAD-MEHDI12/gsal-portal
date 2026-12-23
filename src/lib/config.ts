@@ -48,7 +48,15 @@ export const ROLES = [
 
 export const PROJECT_SCOPES: ProjectScope[] = ['National', 'International', 'University', 'Collaboration', 'Internal', 'Other']
 
-export const EVENT_TYPES: EventType[] = ['Meeting', 'Conference', 'Workshop', 'Seminar', 'Deadline', 'Field work', 'Other']
+export const EVENT_TYPES: EventType[] = ['Meeting', 'Conference', 'Workshop', 'Seminar', 'Visit', 'Deadline', 'Field work', 'Other']
+
+export const PROJECT_CATEGORIES = [
+  { key: 'research', label: 'Research project' },
+  { key: 'platform', label: 'Digital platform / tool' },
+  { key: 'competition', label: 'Competition / proposal' },
+] as const
+
+export const PUBLICATION_TYPES = ['Journal article', 'Review article', 'Book chapter', 'Chapter abstract', 'Conference abstract', 'Conference paper', 'Thesis', 'Report']
 
 export const DATASET_CATEGORIES = [
   'Satellite Imagery',

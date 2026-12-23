@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, ExternalLink, Map, Plus, Trophy } from 'lucide-react'
 import { uid, useCanManage, useStore } from '../lib/store'
 import type { Achievement, Visualization } from '../lib/types'
-import { Avatar, Button, Card, Empty, Field, Input, Modal, OwnerActions, PageHeader, cx, useConfirm } from '../components/ui'
+import { Avatar, Button, Card, Empty, Field, Input, Modal, OwnerActions, PageHeader, Textarea, cx, useConfirm } from '../components/ui'
 import { MemberPicker, Names, People, useEditor } from '../components/people'
 
 /** Lab achievements (awards, diplomas, competitions) and visualizations made by members */
@@ -139,6 +139,9 @@ export default function Achievements() {
             <Field label="Members">
               <MemberPicker value={ach.item.members} onChange={(v) => ach.setItem({ ...ach.item!, members: v })} />
             </Field>
+            <Field label="Details (optional)">
+              <Textarea rows={3} value={ach.item.details ?? ''} onChange={(e) => ach.setItem({ ...ach.item!, details: e.target.value })} placeholder="Which competition or award, who gave it, what was presented" />
+            </Field>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => ach.setItem(null)}>
                 Cancel
@@ -161,6 +164,12 @@ export default function Achievements() {
           >
             <Field label="Title">
               <Input required autoFocus value={viz.item.title} onChange={(e) => viz.setItem({ ...viz.item!, title: e.target.value })} />
+            </Field>
+            <Field label="When (optional)">
+              <Input value={viz.item.date ?? ''} onChange={(e) => viz.setItem({ ...viz.item!, date: e.target.value })} placeholder="e.g. 2026-11-15 or November 2026" />
+            </Field>
+            <Field label="Description (optional)">
+              <Textarea rows={2} value={viz.item.details ?? ''} onChange={(e) => viz.setItem({ ...viz.item!, details: e.target.value })} />
             </Field>
             <Field label="Link (optional)">
               <Input type="url" value={viz.item.link ?? ''} onChange={(e) => viz.setItem({ ...viz.item!, link: e.target.value })} placeholder="https://" />

@@ -126,9 +126,15 @@ export interface LabProject {
   /** Google Drive folder for this project */
   driveUrl?: string
   createdBy?: string
+  /** what kind of work this is, for the progress report */
+  category?: ProjectCategory
+  /** 0–100 */
+  progress?: number
 }
 
-export type EventType = 'Meeting' | 'Conference' | 'Workshop' | 'Seminar' | 'Deadline' | 'Field work' | 'Other'
+export type ProjectCategory = 'research' | 'platform' | 'competition'
+
+export type EventType = 'Meeting' | 'Conference' | 'Workshop' | 'Seminar' | 'Visit' | 'Deadline' | 'Field work' | 'Other'
 
 export interface LabEvent {
   id: string
@@ -154,6 +160,8 @@ export interface Publication {
   status: 'idea' | 'drafting' | 'submitted' | 'under-review' | 'accepted' | 'published'
   link?: string
   authors?: string[]
+  /** e.g. Journal article, Book chapter, Abstract */
+  type?: string
   createdBy?: string
 }
 
@@ -174,6 +182,8 @@ export interface Achievement {
   title: string
   members: string[]
   date?: string
+  /** what it was for, who gave it */
+  details?: string
   createdBy?: string
 }
 
@@ -182,6 +192,9 @@ export interface Visualization {
   title: string
   members: string[]
   link?: string
+  /** when it was made (date or month) */
+  date?: string
+  details?: string
   createdBy?: string
 }
 
@@ -198,6 +211,8 @@ export interface LabSettings {
   meetingLink?: string
   /** A meeting that is happening now; everyone sees a "Join" banner */
   liveMeeting?: { title: string; link: string; startedAt: string; by?: string }
+  /** standing lab information for the progress report (kept only in this private data) */
+  report?: import('./reportDefaults').ReportInfo
 }
 
 /** Who is in the lab right now. Only the latest time is kept, never a history. */
