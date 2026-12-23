@@ -1,3 +1,4 @@
+import { Replies } from '../components/Replies'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bell, CalendarClock, ListTodo, Plus } from 'lucide-react'
@@ -52,6 +53,7 @@ export function TaskRow({ t, onEdit, onDelete }: { t: LabTask; onEdit?(): void; 
             </span>
           )}
         </div>
+        <Replies kind="task" id={t.id} replies={t.replies} people={t.assignees} />
       </div>
       <People ids={t.assignees} />
       <div className="flex flex-col items-end gap-2">

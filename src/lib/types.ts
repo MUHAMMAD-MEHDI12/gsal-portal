@@ -87,6 +87,16 @@ export interface Announcement {
   pinned?: boolean
   createdBy?: string
   issueNumber?: number
+  /** replies from the tagged members and Sir */
+  replies?: Reply[]
+}
+
+export interface Reply {
+  id: string
+  /** member id, or GitHub login when the writer has no member profile */
+  by: string
+  text: string
+  at: string // ISO time
 }
 
 export type TaskStatus = 'open' | 'in-progress' | 'done'
@@ -104,6 +114,7 @@ export interface LabTask {
   createdAt: string
   createdBy?: string
   issueNumber?: number
+  replies?: Reply[]
 }
 
 export type ProjectScope = 'National' | 'International' | 'University' | 'Collaboration' | 'Internal' | 'Other'

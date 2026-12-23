@@ -1,3 +1,4 @@
+import { Replies } from '../components/Replies'
 import { useState } from 'react'
 import { AtSign, Bell, Check, Heart, Info, Megaphone, Plus, TriangleAlert } from 'lucide-react'
 import { fmtDate, today, uid, useStore } from '../lib/store'
@@ -74,6 +75,7 @@ export function NoticeCard({ a, onEdit, onDelete, onSeen }: { a: Announcement; o
         </div>
       </div>
       <p className="mt-2 whitespace-pre-wrap text-slate-700">{a.body}</p>
+      {tagged && <Replies kind="announcement" id={a.id} replies={a.replies} people={a.to!} />}
     </div>
   )
 }

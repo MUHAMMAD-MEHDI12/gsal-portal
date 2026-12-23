@@ -14,6 +14,8 @@ export interface Backend {
   downloadFile(path: string): Promise<Blob>
   deleteFile(path: string, message: string): Promise<void>
   /** GitHub notifications: an issue assigned to / mentioning members. Returns the issue number. */
+  /** Cheap "has anything changed?" check: the latest commit on the data branch. */
+  latestVersion(): Promise<string>
   createIssue(i: IssueInput): Promise<number>
   updateIssue(n: number, i: Partial<IssueInput> & { state?: 'open' | 'closed' }): Promise<void>
 }
@@ -88,6 +90,25 @@ export class GitHubBackend implements Backend {
   }
 
   /** Returns { text, sha } or null when the file doesn't exist yet. */
+  private etag = ''
+  private lastSha = ''
+  async latestVersion(): Promise<string> {
+    const res = await fetch(`${this.base}/commits/${encodeURIComponent(DATA_BRANCH)}`, {
+      headers: {
+        Accept: 'application/vnd.github.sha',
+        Authorization: `Bearer ${this.token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(this.etag ? { 'If-None-Match': this.etag } : {}),
+      },
+      cache: 'no-store',
+    })
+    if (res.status === 304) return this.lastSha
+    if (!res.ok) throw new ApiError(res.status, res.statusText)
+    this.etag = res.headers.get('ETag') ?? ''
+    this.lastSha = (await res.text()).trim()
+    return this.lastSha
+  }
+
   private async getText(path: string, branch = DATA_BRANCH): Promise<{ text: string; sha: string } | null> {
     try {
       const res = await this.gh(`${this.base}/contents/${encodePath(path)}?ref=${encodeURIComponent(branch)}`)
@@ -229,10 +250,15 @@ export class DemoBackend implements Backend {
     const t = this.store.get(path)
     return t ? (JSON.parse(t) as T) : fallback
   }
+  private version = 0
+  async latestVersion() {
+    return String(this.version)
+  }
   async updateJSON<T>(path: string, fallback: T, mutate: (c: T) => T): Promise<T> {
     const cur = await this.readJSON(path, fallback)
     const next = mutate(structuredClone(cur))
     this.store.set(path, JSON.stringify(next))
+    this.version++
     return next
   }
   async uploadFile(path: string, file: File) {

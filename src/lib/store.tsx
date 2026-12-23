@@ -239,6 +239,65 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [backend, loadAll])
 
+  // ---------- live updates ----------
+  // Every 10 s (and when the tab comes back into view) ask GitHub whether the data changed.
+  // Unchanged answers are free (HTTP 304); on a change, reload quietly and announce what is new for you.
+  const lastVersion = useRef('')
+  const before = useRef<InchargeFile | null>(null)
+  useEffect(() => {
+    before.current = incharge
+  }, [incharge])
+  useEffect(() => {
+    if (!backend || !session) return
+    let stopped = false
+    let busy = false
+    const me = session.member?.id
+    const mine = (by?: string) => !!by && (by === me || by === session.login)
+    const check = async () => {
+      if (busy || stopped || document.visibilityState !== 'visible') return
+      busy = true
+      try {
+        const v = await backend.latestVersion()
+        if (!lastVersion.current) {
+          lastVersion.current = v
+          return
+        }
+        if (v === lastVersion.current) return
+        lastVersion.current = v
+        const old = before.current
+        const next = normalizeIncharge(await backend.readJSON<InchargeFile>(PATHS.incharge, EMPTY_INCHARGE))
+        await loadAll(backend)
+        if (!old || !me) return
+        const oldTasks = new Set(old.tasks.map((t) => t.id))
+        for (const t of next.tasks) if (!oldTasks.has(t.id) && t.assignees.includes(me) && !mine(t.createdBy)) notify(`New task: ${t.title}`)
+        const oldAnn = new Set(old.announcements.map((a) => a.id))
+        for (const a of next.announcements) if (!oldAnn.has(a.id) && (!a.to?.length || a.to.includes(me)) && !mine(a.createdBy)) notify(a.to?.length ? `Sir tagged you: ${a.title}` : `New announcement: ${a.title}`)
+        // new replies on things you were tagged in, were given, or wrote
+        const seen = new Set([...old.announcements, ...old.tasks].flatMap((x) => (x.replies ?? []).map((r) => r.id)))
+        for (const x of [...next.announcements, ...next.tasks]) {
+          const involved = session.isAdmin || mine(x.createdBy) || ('to' in x && x.to?.includes(me)) || ('assignees' in x && x.assignees.includes(me))
+          if (!involved) continue
+          for (const r of x.replies ?? []) if (!seen.has(r.id) && !mine(r.by)) notify(`${membersFile.members.find((m) => m.id === r.by)?.name ?? r.by} replied on “${x.title}”`)
+        }
+      } catch {
+        /* offline or rate-limited: try again next time */
+      } finally {
+        busy = false
+      }
+    }
+    const id = setInterval(check, 10000)
+    const onShow = () => document.visibilityState === 'visible' && check()
+    document.addEventListener('visibilitychange', onShow)
+    window.addEventListener('focus', onShow)
+    check()
+    return () => {
+      stopped = true
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', onShow)
+      window.removeEventListener('focus', onShow)
+    }
+  }, [backend, session, loadAll, notify, membersFile.members])
+
   const effective = useMemo<Session | null>(() => (session && session.canSetup && !session.isAdmin && adminMode ? { ...session, isAdmin: true } : session), [session, adminMode])
 
   const visibleTasks = useMemo(
