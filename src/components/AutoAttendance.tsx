@@ -22,6 +22,24 @@ export function AutoAttendance() {
     if (!me || loading || !attendance[me.id]) return
     const d = today()
     if (isWeekend(d)) return
+    // an automatic "Work from home" left by an older version of the dashboard is removed: WFH is only ever chosen by the member
+    const stale = attendance[me.id].days[d]
+    if (stale?.auto && stale.s === 'WFH' && doneFor.current !== `${d}:clean`) {
+      doneFor.current = `${d}:clean`
+      saveAttendance(
+        me.id,
+        (a) => {
+          const o = a.days[d]
+          if (!(o?.auto && o.s === 'WFH')) return a
+          const { s: _s, auto: _a, at: _t, ...rest } = o
+          if (Object.keys(rest).length) a.days[d] = rest
+          else delete a.days[d]
+          return a
+        },
+        `Attendance ${d}: remove automatic Work from home`,
+      ).catch(() => (doneFor.current = ''))
+      return
+    }
     if (!labConfigured || !onLabWifi) return // only on the lab Wi-Fi
     const want: AttendanceStatus = 'P'
     const rec = attendance[me.id].days[d]

@@ -96,7 +96,7 @@ function MarkToday({ me }: { me: Member }) {
             <CheckCircle2 className="size-5" />
             <span>
               Marked <b>{STATUS[rec.s].label}</b>
-              {rec.auto && <span className="text-sm"> (automatically, when you opened the dashboard)</span>}
+              {rec.auto && rec.s === 'P' && <span className="text-sm"> (automatically, on the lab Wi-Fi)</span>}
             </span>
           </div>
         ) : (
