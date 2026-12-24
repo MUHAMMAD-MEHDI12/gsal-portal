@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import earthUrl from '../assets/earth.jpg'
 import earthSmUrl from '../assets/earth-sm.jpg'
+import stillUrl from '../assets/globe-still.webp'
 import nightUrl from '../assets/earth-night.jpg'
 import nightSmUrl from '../assets/earth-night-sm.jpg'
 
@@ -41,7 +42,10 @@ export default function Globe({ className }: { className?: string }) {
 
       const scene = new THREE.Scene()
       const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100)
-      camera.position.set(0, 0, 4.1)
+      // seen from a little above the equator (about 22°N, like looking down on Pakistan), so the real 23.44° tilt shows and Lahore sits near the middle
+      const view = THREE.MathUtils.degToRad(22)
+      camera.position.set(0, 4.1 * Math.sin(view), 4.1 * Math.cos(view))
+      camera.lookAt(0, 0, 0)
 
       const loader = new THREE.TextureLoader()
       const [tex, night] = await Promise.all([loader.loadAsync(light ? earthSmUrl : earthUrl), loader.loadAsync(light ? nightSmUrl : nightUrl)])
@@ -52,8 +56,7 @@ export default function Globe({ className }: { className?: string }) {
       }
 
       const tilt = new THREE.Group()
-      tilt.rotation.z = THREE.MathUtils.degToRad(-23.4) // Earth's axial tilt
-      tilt.rotation.x = THREE.MathUtils.degToRad(12)
+      tilt.rotation.z = THREE.MathUtils.degToRad(-23.44) // Earth's real axial tilt; it turns only about this axis
       scene.add(tilt)
 
       const earth = new THREE.Mesh(new THREE.SphereGeometry(1, light ? 48 : 96, light ? 48 : 96), new THREE.ShaderMaterial({
@@ -220,8 +223,8 @@ export default function Globe({ className }: { className?: string }) {
         if (!dragging && !still && !hovering) {
           spin *= 0.95
           spinX *= 0.9
-          earth.rotation.y += 0.0016 + spin
-          earth.rotation.x = Math.max(-1.3, Math.min(1.3, earth.rotation.x + spinX))
+          earth.rotation.y += 0.0016 + spin // west to east, like the real Earth
+          earth.rotation.x = Math.max(-1.3, Math.min(1.3, earth.rotation.x + spinX)) * 0.96 // settle back onto the real axis
         }
         const s = 1 + 0.5 * ((t % 90) / 90)
         ring.scale.setScalar(s)
@@ -250,13 +253,16 @@ export default function Globe({ className }: { className?: string }) {
   return (
     <div className={className}>
       <div className="relative aspect-square w-full" role="img" aria-label="Rotating Earth with a marker on Lahore">
-        {/* Instant, light globe (plain CSS with the same NASA image) until the 3D one is ready */}
-        <div
+        {/* While the 3D globe loads: a still picture of that same globe in the same place, so only one globe is ever seen */}
+        <img
+          src={stillUrl}
+          alt=""
           aria-hidden
-          className={'gsal-quick-globe absolute inset-[9%] rounded-full transition-opacity duration-700 ' + (ready ? 'opacity-0' : 'opacity-100')}
-          style={{ backgroundImage: `url(${earthSmUrl})` }}
+          draggable={false}
+          className={'absolute inset-0 size-full ' + (ready ? 'invisible' : '')}
+          style={{ filter: 'drop-shadow(0 0 18px rgba(89,150,253,0.45))' }}
         />
-        <div ref={host} className={'absolute inset-0 transition-opacity duration-700 ' + (ready ? 'opacity-100' : 'opacity-0')} />
+        <div ref={host} className={'absolute inset-0 ' + (ready ? '' : 'invisible')} />
         {/* country name on hover */}
         <div
           ref={tip}
