@@ -148,7 +148,7 @@ export default function CalendarPage() {
               <ChevronRight className="size-5" />
             </button>
           </div>
-          <div className="grid grid-cols-7 text-center text-xs font-semibold text-slate-500">
+          <div className="grid grid-cols-7 text-center text-sm font-bold text-slate-700">
             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
               <div key={d} className="py-1">
                 {d}
@@ -167,12 +167,12 @@ export default function CalendarPage() {
                   onClick={() => setPicked(picked === s ? null : s)}
                   className={cx(
                     'flex min-h-16 flex-col items-stretch rounded-lg p-1 text-left text-xs ring-1 transition sm:min-h-20',
-                    inMonth ? 'bg-white/60 ring-slate-200/70 hover:bg-white/90' : 'bg-white/25 text-slate-400 ring-transparent',
+                    inMonth ? 'bg-white/80 ring-slate-200/80 hover:bg-white/95' : 'bg-white/35 text-slate-400 ring-transparent',
                     s === today() && 'ring-2 ring-brand-500',
                     picked === s && 'bg-brand-50/90 ring-2 ring-brand-600',
                   )}
                 >
-                  <span className={cx('mb-0.5 font-semibold', s === today() && 'text-brand-700')}>{d.getDate()}</span>
+                  <span className={cx('mb-1 grid size-7 place-items-center rounded-full text-base leading-none font-bold sm:size-8 sm:text-lg', inMonth ? 'text-slate-900' : 'text-slate-400', s === today() && 'bg-brand-600 text-white')}>{d.getDate()}</span>
                   {evs.slice(0, 2).map((e) => (
                     <span key={e.id} className={cx('truncate rounded px-1 py-0.5 font-medium', e.important ? 'bg-amber-500 text-white' : 'bg-brand-100 text-brand-800')}>
                       {e.title}
