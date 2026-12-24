@@ -31,7 +31,7 @@ function App() {
   if (!session && loading)
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-gradient-to-br from-navy-900 via-navy-800 to-brand-900 px-6">
-        <Globe className="w-full max-w-[360px]" />
+        <Globe stillOnly className="w-full max-w-[360px]" />
         <div className="flex items-center gap-2 text-lg font-medium text-white">
           <Loader2 className="size-5 animate-spin text-brand-300" /> Loading…
         </div>
