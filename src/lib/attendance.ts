@@ -52,14 +52,21 @@ export function openDays(files: Record<string, AttendanceFile | undefined>): Set
   return s
 }
 
+/** A working day that is over, that the lab was open (someone marked it), and that this member left unmarked. */
+export function isAutoAbsent(file: AttendanceFile | undefined, d: string, todayStr: string, open?: Set<string>) {
+  const days = file?.days ?? {}
+  if (days[d]?.s || d >= todayStr || isWeekend(d) || (open && !open.has(d))) return false
+  const first = Object.keys(days).filter((k) => days[k]?.s).sort()[0]
+  return !!first && d >= first
+}
+
 export function tally(file: AttendanceFile | undefined, from: string, to: string, todayStr: string, open?: Set<string>): Tally {
   const t: Tally = { P: [], WFH: [], F: [], L: [], A: [], none: [], notes: [] }
   const days = file?.days ?? {}
-  const first = Object.keys(days).filter((k) => days[k]?.s).sort()[0]
   for (const d of daysBetween(from, to)) {
     const r: AttendanceDay | undefined = days[d]
     if (r?.s) t[r.s].push(d)
-    else if (first && d >= first && d < todayStr && !isWeekend(d) && (!open || open.has(d))) t.none.push(d)
+    else if (isAutoAbsent(file, d, todayStr, open)) t.A.push(d) // working day over and not marked: Absent
     if (r?.note?.trim()) t.notes.push({ date: d, note: r.note.trim() })
   }
   return t

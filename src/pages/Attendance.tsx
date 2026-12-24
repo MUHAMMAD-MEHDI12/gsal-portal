@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { CheckCircle2, Clock, Wifi } from 'lucide-react'
 import { useStore, today } from '../lib/store'
 import { usePresence } from '../lib/presence'
-import { STATUS, STATUS_ORDER, RECORDS_START, dayName, fmtDay, isWeekend, tally, ymd } from '../lib/attendance'
+import { STATUS, STATUS_ORDER, RECORDS_START, dayName, fmtDay, isAutoAbsent, isWeekend, openDays, tally, ymd } from '../lib/attendance'
 import type { AttendanceDay, AttendanceStatus, Member } from '../lib/types'
 import { Button, Card, Modal, PageHeader, Textarea } from '../components/ui'
 
@@ -101,7 +101,11 @@ function MarkToday({ me }: { me: Member }) {
           </div>
         ) : (
           <div className="flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-amber-800 ring-1 ring-amber-200">
-            <Clock className="size-5" /> Not marked yet{weekend && ' (weekend)'}
+            <Clock className="size-5" />
+            <span>
+              Not marked yet{weekend && ' (weekend)'}
+              {!weekend && <span className="block text-sm">On the lab Wi-Fi you are marked Present by yourself. Away from the lab, choose Work from home; a working day left unmarked counts as Absent.</span>}
+            </span>
           </div>
         )}
       </div>
@@ -157,6 +161,7 @@ export default function Attendance() {
     return { team: list.filter((m) => m.group !== 'summer-intern'), interns: list.filter((m) => m.group === 'summer-intern') }
   }, [members, attendance])
   const all = [...cols.team, ...cols.interns]
+  const openSet = useMemo(() => openDays(attendance), [attendance])
 
   const days = useMemo(() => {
     const [y, mo] = month.split('-').map(Number)
@@ -240,12 +245,13 @@ export default function Attendance() {
                     <td className={cx('px-2 py-1.5', we ? 'text-slate-400' : 'text-slate-700')}>{dayName(d, true)}</td>
                     {all.map((m, i) => {
                       const r = attendance[m.id]?.days[d]
-                      const clickable = !!r || admin
+                      const autoA = isAutoAbsent(attendance[m.id], d, t, openSet) // not marked by the end of the day
+                      const clickable = !!r || admin || autoA
                       return (
                         <td key={m.id} className={cx('px-1 py-1 text-center', (i === 0 || i === cols.team.length) && 'border-l border-slate-100')}>
                           {clickable && d <= t ? (
                             <button onClick={() => setOpen({ m, d })} className="min-h-8 w-full rounded-md px-1 hover:bg-slate-100" aria-label={`${m.name}, ${fmtDay(d)}: ${r?.s ? STATUS[r.s].label : 'not marked'}`}>
-                              <Pill s={r?.s} small />
+                              {autoA ? <span className="opacity-60" title="Not marked: counted as Absent"><Pill s="A" small /></span> : <Pill s={r?.s} small />}
                               {!r?.s && r?.note && <span className="text-xs text-slate-400">note</span>}
                             </button>
                           ) : null}
@@ -257,12 +263,12 @@ export default function Attendance() {
               })}
             </tbody>
             <tfoot>
-              {(['P', 'WFH', 'L'] as AttendanceStatus[]).map((k) => (
+              {(['P', 'WFH', 'L', 'A'] as AttendanceStatus[]).map((k) => (
                 <tr key={k} className="bg-slate-50 text-slate-700">
                   <td colSpan={2} className="sticky left-0 bg-slate-50 px-3 py-1.5 font-semibold">Total {STATUS[k].label}</td>
                   {all.map((m, i) => (
                     <td key={m.id} className={cx('px-2 py-1.5 text-center font-semibold tabular-nums', (i === 0 || i === cols.team.length) && 'border-l border-slate-200')}>
-                      {tally(attendance[m.id], days[0], monthEnd, t)[k].length || ''}
+                      {tally(attendance[m.id], days[0], monthEnd, t, openSet)[k].length || ''}
                     </td>
                   ))}
                 </tr>
@@ -292,7 +298,7 @@ export default function Attendance() {
             return (
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
-                  {r?.s ? <Pill s={r.s} /> : <span className="text-slate-500">Not marked</span>}
+                  {r?.s ? <Pill s={r.s} /> : isAutoAbsent(attendance[open.m.id], open.d, t, openSet) ? <span className="text-slate-600">Not marked, so counted as <b>Absent</b></span> : <span className="text-slate-500">Not marked</span>}
                   {r?.by === 'attendance sheet' && <span className="text-sm text-slate-400">(from the attendance sheet)</span>}
                 </div>
                 <div>
