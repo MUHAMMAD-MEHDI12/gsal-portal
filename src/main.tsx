@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
@@ -25,7 +25,34 @@ import Meetings from './pages/Meetings'
 import DailyProgress from './pages/DailyProgress'
 import { ConfirmProvider } from './components/ui'
 
+/** An open tab with an old version reloads itself after an update, so old rules (like the old attendance) stop running. */
+function useReloadOnUpdate() {
+  useEffect(() => {
+    const mine = (doc: Document) => [...doc.querySelectorAll('script[type="module"][src]')].map((x) => x.getAttribute('src')).join(' ')
+    const current = mine(document)
+    if (!current) return // single-file preview build
+    const check = async () => {
+      if (document.hidden) return
+      try {
+        const html = await (await fetch('./index.html', { cache: 'no-store' })).text()
+        const latest = mine(new DOMParser().parseFromString(html, 'text/html'))
+        const typing = document.activeElement?.matches('input, textarea, [contenteditable="true"]')
+        if (latest && latest !== current && !typing) location.reload()
+      } catch {
+        /* offline: try again later */
+      }
+    }
+    const id = setInterval(check, 5 * 60 * 1000)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [])
+}
+
 function App() {
+  useReloadOnUpdate()
   const { session, loading } = useStore()
   const loc = useLocation()
   if (!session && loading)

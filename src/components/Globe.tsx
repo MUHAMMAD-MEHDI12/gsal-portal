@@ -245,6 +245,23 @@ export default function Globe({ className, stillOnly }: { className?: string; st
     }
   }, [stillOnly])
 
+  // Loading screen: a light globe that turns at once (no 3D needed), on the same 23.44° tilt
+  if (stillOnly)
+    return (
+      <div className={className}>
+        <div className="relative aspect-square w-full" role="img" aria-label="Rotating Earth">
+          <div className="absolute inset-[3%] overflow-hidden rounded-full" style={{ transform: 'rotate(23.44deg)', boxShadow: '0 0 28px rgba(89,150,253,0.5)' }}>
+            <div className="globe-spin absolute inset-y-0 left-0 flex h-full w-[400%]">
+              <img src={earthSmUrl} alt="" aria-hidden draggable={false} className="h-full w-1/2 max-w-none" />
+              <img src={earthSmUrl} alt="" aria-hidden draggable={false} className="h-full w-1/2 max-w-none" />
+            </div>
+            {/* shading that makes the flat map look round */}
+            <div className="absolute inset-0 rounded-full" style={{ background: 'radial-gradient(circle at 36% 32%, rgba(255,255,255,0.18), rgba(255,255,255,0) 38%), radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 52%, rgba(3,10,30,0.55) 80%, rgba(3,10,30,0.85) 100%)' }} />
+          </div>
+        </div>
+      </div>
+    )
+
   return (
     <div className={className}>
       <div className="relative aspect-square w-full" role="img" aria-label="Rotating Earth with a marker on Lahore">

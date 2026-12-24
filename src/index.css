@@ -85,3 +85,8 @@ button:disabled {
     animation: none;
   }
 }
+
+/* loading-screen globe: the map slides west to east, one full turn every 40 s */
+@keyframes globe-spin { from { transform: translateX(-50%) } to { transform: translateX(0) } }
+.globe-spin { animation: globe-spin 40s linear infinite }
+@media (prefers-reduced-motion: reduce) { .globe-spin { animation: none } }
